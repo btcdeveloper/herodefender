@@ -772,10 +772,8 @@
         canvas.width = GAME_WIDTH; canvas.height = GAME_HEIGHT;
 
         const knightSprites = { idle: [], attack: [], isLoaded: false };
-        const archerSprites = { idle: [], isLoaded: false };
         const arrowSprite = { img: new Image(), isLoaded: false };
         const idleFiles = ['idle1.png'], attackFiles = ['attack1.png', 'attack2.png'];
-        const archerFiles = ['archer1.png', 'archer2.png'];
         
         const RARITIES = {
             common: { name: 'Common', color: '#bdc3c7', chance: 70, stats: 1, mult: 1, price: 50 },
@@ -810,17 +808,11 @@
         };
 
         function loadSprites() {
-            let loaded = 0; const total = idleFiles.length + attackFiles.length + archerFiles.length + 1;
+            let loaded = 0; const total = idleFiles.length + attackFiles.length + 1;
             const check = () => { if(++loaded >= total) knightSprites.isLoaded = true; };
             idleFiles.forEach(p => { const img = new Image(); img.src = p; img.onload = check; knightSprites.idle.push(img); });
             attackFiles.forEach(p => { const img = new Image(); img.src = p; img.onload = check; knightSprites.attack.push(img); });
             
-            // Загрузка лучников
-            archerFiles.forEach(p => { 
-                const img = new Image(); img.src = p; img.onload = () => { archerSprites.isLoaded = true; check(); }; 
-                archerSprites.idle.push(img); 
-            });
-
             // Загрузка стрелы
             arrowSprite.img.src = 'arrow.png';
             arrowSprite.img.onload = () => { arrowSprite.isLoaded = true; check(); };
@@ -1710,27 +1702,26 @@
                 towerPositions.push([110, 500, 'midLeft'], [250, 500, 'midRight']);
             }
             towerPositions.forEach(([tx, ty, side]) => {
-                ctx.fillStyle = '#34495e'; ctx.fillRect(tx-25, ty, 50, 60);
-                ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(tx-25, ty, 50, 60);
-                ctx.fillStyle = '#2c3e50'; ctx.fillRect(tx-30, ty-10, 60, 15);
+                // База вышки
+                ctx.fillStyle = '#34495e'; ctx.fillRect(tx-20, ty, 40, 60);
+                ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(tx-20, ty, 40, 60);
+                
+                // Верхняя платформа
+                ctx.fillStyle = '#2c3e50'; ctx.fillRect(tx-25, ty-10, 50, 15);
+                ctx.strokeRect(tx-25, ty-10, 50, 15);
+                
                 if (state.towers && state.towers[side] && state.towers[side].active) {
-                    if (archerSprites.isLoaded && archerSprites.idle.length > 0) {
-                        const img = archerSprites.idle[Math.floor(Date.now()/300) % archerSprites.idle.length];
-                        
-                        ctx.save();
-                        ctx.translate(tx, ty);
-                        // Разворачиваем тех, кто справа, влево
-                        if (side === 'right' || side === 'midRight') ctx.scale(-1, 1);
-                        
-                        // Увеличили на 15%: ширина 115 (было 100), высота 144 (было 125)
-                        // Скорректировали смещение для центровки
-                        ctx.drawImage(img, -57.5, -63, 115, 144);
-                        ctx.restore();
-                    } else {
-                        ctx.font = "20px 'Comfortaa'"; ctx.textAlign="center"; ctx.fillText("🏹", tx, ty+5);
-                    }
+                    // Крыша вышки
+                    ctx.fillStyle = '#7f8c8d';
+                    ctx.beginPath();
+                    ctx.moveTo(tx-25, ty-10); ctx.lineTo(tx, ty-45); ctx.lineTo(tx+25, ty-10);
+                    ctx.fill(); ctx.stroke();
+                    
+                    // Бойница (откуда летят стрелы)
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(tx-6, ty-25, 12, 10);
                 } else {
-                    ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.font = "10px 'Comfortaa'"; ctx.textAlign="center"; ctx.fillText("CLICK", tx, ty+5);
+                    ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.font = "900 10px 'Comfortaa'"; ctx.textAlign="center"; ctx.fillText("CLICK", tx, ty+5);
                 }
             });
 
