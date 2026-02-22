@@ -1,166 +1,104 @@
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+(function () {
+  const UPGRADE_META = {
+    damage: { key: "dmg", category: "COMBAT" },
+    atkSpeed: { key: "spd", category: "COMBAT" },
+    critChance: { key: "crit", category: "COMBAT" },
+    critMult: { key: "critdmg", category: "COMBAT" },
+    health: { key: "hp", category: "DEFENSE" },
+    armor: { key: "arm", category: "DEFENSE" },
+    dodge: { key: "eva", category: "DEFENSE" },
+    regen: { key: "regen", category: "DEFENSE" },
+    goldBonus: { key: "goldBonus", category: "UTILITY" },
+    xpBonus: { key: "xpBonus", category: "UTILITY" }
+  };
 
-// Настройки экрана 9:16
-const GAME_WIDTH = 360;
-const GAME_HEIGHT = 640;
+  function getLegacyId(id) {
+    return UPGRADE_META[id] ? UPGRADE_META[id].key : null;
+  }
 
-// Игровые параметры
-const SPAWN_RATE = 1500; // мс
-const KNIGHT_ATTACK_RADIUS = 60;
-const KNIGHT_ATTACK_SPEED = 600; // мс
+  function getCurrentStatValue(id) {
+    const hStats = typeof getHeroStats === "function" ? getHeroStats() : (state && state.hero ? state.hero : {});
+    if (id === "damage") return hStats.atk || 0;
+    if (id === "atkSpeed") return hStats.spd || 0;
+    if (id === "critChance") return hStats.crit || 0;
+    if (id === "critMult") return hStats.mult || 0;
+    if (id === "health") return hStats.max || 0;
+    if (id === "armor") return hStats.arm || 0;
+    if (id === "dodge") return hStats.eva || 0;
+    if (id === "regen") return hStats.regen || 0;
+    if (id === "goldBonus") return hStats.goldBonus || 1;
+    if (id === "xpBonus") return hStats.xpBonus || 1;
+    return 0;
+  }
 
-let lastTime = 0;
-let spawnTimer = 0;
-let attackTimer = 0;
-
-// Игровые объекты
-let monsters = [];
-const knight = {
-    x: GAME_WIDTH / 2,
-    y: GAME_HEIGHT - 80,
-    size: 30,
-    color: '#ecf0f1',
-    isAttacking: false
-};
-
-// Функция изменения размера Canvas
-function resize() {
-    const windowRatio = window.innerWidth / window.innerHeight;
-    const gameRatio = GAME_WIDTH / GAME_HEIGHT;
-
-    if (windowRatio < gameRatio) {
-        canvas.style.width = window.innerWidth + 'px';
-        canvas.style.height = (window.innerWidth / gameRatio) + 'px';
-    } else {
-        canvas.style.width = (window.innerHeight * gameRatio) + 'px';
-        canvas.style.height = window.innerHeight + 'px';
+  function getNextDelta(id, level) {
+    const legacy = getLegacyId(id);
+    if (!legacy || typeof getUpgBonus !== "function") return 0;
+    if (legacy === "regen") {
+      const hStats = typeof getHeroStats === "function" ? getHeroStats() : (state && state.hero ? state.hero : { max: 0 });
+      return Number((0.5 + ((hStats.max || 0) * 0.004)).toFixed(2));
     }
-    
-    canvas.width = GAME_WIDTH;
-    canvas.height = GAME_HEIGHT;
-}
+    return getUpgBonus(legacy, level + 1) || 0;
+  }
 
-// Математика дороги (S-образная кривая)
-function getRoadX(y) {
-    const amplitude = 80;
-    const frequency = 0.005;
-    return GAME_WIDTH / 2 + Math.sin(y * frequency) * amplitude;
-}
+  function ensureGameState() {
+    if (typeof state !== "object" || !state) return;
+    window.gameState = state;
+    if (!state.upgrades || typeof state.upgrades !== "object") state.upgrades = {};
+    if (!state.upgLevels || typeof state.upgLevels !== "object") state.upgLevels = {};
+    if (!state.prices || typeof state.prices !== "object") state.prices = {};
+    Object.keys(UPGRADE_META).forEach((id) => {
+      const legacy = UPGRADE_META[id].key;
+      const level = state.upgLevels[legacy] || 0;
+      const cost = state.prices[legacy] || 0;
+      state.upgrades[id] = {
+        level,
+        value: getCurrentStatValue(id),
+        nextDelta: getNextDelta(id, level),
+        cost
+      };
+    });
+  }
 
-class Monster {
-    constructor() {
-        this.y = -20;
-        this.x = getRoadX(this.y);
-        this.speed = 1.5 + Math.random() * 1;
-        this.color = this.getRandomColor();
-        this.hp = 1;
-        this.radius = 15;
+  const oldUpgradeStat = typeof window.upgradeStat === "function" ? window.upgradeStat : null;
+
+  window.getUpgradeCost = function getUpgradeCost(id) {
+    ensureGameState();
+    const entry = window.gameState && window.gameState.upgrades ? window.gameState.upgrades[id] : null;
+    return entry ? (entry.cost || 0) : 0;
+  };
+
+  window.applyUpgrade = function applyUpgrade(id) {
+    ensureGameState();
+    const legacy = getLegacyId(id);
+    if (!legacy || typeof window.buySwordUpg !== "function") return false;
+    const beforeGold = state.gold || 0;
+    const beforeLevel = (state.upgLevels && state.upgLevels[legacy]) || 0;
+    window.buySwordUpg(legacy);
+    ensureGameState();
+    const afterGold = state.gold || 0;
+    const afterLevel = (state.upgLevels && state.upgLevels[legacy]) || 0;
+    const applied = afterLevel > beforeLevel && afterGold < beforeGold;
+    return applied;
+  };
+
+  window.upgradeStat = function upgradeStat(id) {
+    if (UPGRADE_META[id]) {
+      ensureGameState();
+      if (id === "critChance" && getCurrentStatValue(id) >= 40) return false;
+      if (id === "dodge" && getCurrentStatValue(id) >= 60) return false;
+      const cost = window.getUpgradeCost(id);
+      const gold = state.gold || 0;
+      if (gold < cost) {
+        return false;
+      }
+      return window.applyUpgrade(id);
     }
+    if (oldUpgradeStat) return oldUpgradeStat(id);
+    return false;
+  };
 
-    getRandomColor() {
-        const colors = ['#2ecc71', '#e74c3c', '#9b59b6', '#3498db'];
-        return colors[Math.floor(Math.random() * colors.length)];
-    }
-
-    update() {
-        this.y += this.speed;
-        this.x = getRoadX(this.y);
-    }
-
-    draw() {
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // "Глазки" для жизни
-        ctx.fillStyle = 'white';
-        ctx.fillRect(this.x - 5, this.y - 5, 4, 4);
-        ctx.fillRect(this.x + 1, this.y - 5, 4, 4);
-    }
-}
-
-function update(deltaTime) {
-    // Спавн монстров
-    spawnTimer += deltaTime;
-    if (spawnTimer > SPAWN_RATE) {
-        monsters.push(new Monster());
-        spawnTimer = 0;
-    }
-
-    // Авто-атака рыцаря
-    attackTimer += deltaTime;
-    knight.isAttacking = false;
-
-    if (attackTimer > KNIGHT_ATTACK_SPEED) {
-        // Проверяем монстров в радиусе
-        let hitAny = false;
-        monsters = monsters.filter(m => {
-            const dist = Math.hypot(m.x - knight.x, m.y - knight.y);
-            if (dist < KNIGHT_ATTACK_RADIUS) {
-                hitAny = true;
-                return false; // Удаляем монстра (убит)
-            }
-            return true;
-        });
-
-        if (hitAny) {
-            knight.isAttacking = true;
-            attackTimer = 0;
-        }
-    }
-
-    // Обновление монстров
-    monsters.forEach(m => m.update());
-
-    // Проверка проигрыша (если монстр дошел до низа)
-    monsters = monsters.filter(m => m.y < GAME_HEIGHT);
-}
-
-function draw() {
-    ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-
-    // Рисуем дорогу
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-    ctx.lineWidth = 40;
-    ctx.beginPath();
-    for (let y = 0; y < GAME_HEIGHT; y += 10) {
-        ctx.lineTo(getRoadX(y), y);
-    }
-    ctx.stroke();
-
-    // Замок (простая плашка)
-    ctx.fillStyle = '#7f8c8d';
-    ctx.fillRect(0, GAME_HEIGHT - 60, GAME_WIDTH, 60);
-
-    // Рыцарь
-    ctx.fillStyle = knight.color;
-    if (knight.isAttacking) {
-        ctx.fillStyle = '#f1c40f'; // Вспышка при атаке
-        ctx.beginPath();
-        ctx.arc(knight.x, knight.y, KNIGHT_ATTACK_RADIUS, 0, Math.PI * 2);
-        ctx.strokeStyle = 'white';
-        ctx.stroke();
-    }
-    ctx.fillRect(knight.x - knight.size / 2, knight.y - knight.size / 2, knight.size, knight.size);
-
-    // Монстры
-    monsters.forEach(m => m.draw());
-}
-
-function gameLoop(currentTime) {
-    if (!lastTime) lastTime = currentTime;
-    const deltaTime = currentTime - lastTime;
-    lastTime = currentTime;
-
-    update(deltaTime);
-    draw();
-
-    requestAnimationFrame(gameLoop);
-}
-
-window.addEventListener('resize', resize);
-resize();
-requestAnimationFrame(gameLoop);
+  window.syncUpgradesState = ensureGameState;
+  ensureGameState();
+})();
 
