@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>HERO DEFENDER - Archers Update</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
             --ui-bg: rgba(25, 25, 35, 0.85);
@@ -19,7 +21,7 @@
             margin: 0; padding: 0; background: #000;
             display: flex; justify-content: center; align-items: center;
             height: 100vh; width: 100vw; overflow: hidden;
-            font-family: 'Comic Sans MS', cursive, sans-serif;
+            font-family: 'Comfortaa', cursive, sans-serif;
             box-sizing: border-box;
         }
         *, *:before, *:after { box-sizing: inherit; }
@@ -43,6 +45,15 @@
         #ui-mobs-label { font-size: 11px; font-weight: 900; text-shadow: 1px 1px 0 #000; text-transform: uppercase; background: rgba(0,0,0,0.4); padding: 2px 10px; border-radius: 10px; display: inline-block; margin-top: 2px; }
 
         #hero-btn { top: 10px; left: 10px; cursor: pointer; }
+        #settings-btn { 
+            top: 78px; left: 17px; cursor: pointer; 
+            width: 40px; height: 40px; background: rgba(0,0,0,0.6);
+            border: 2px solid #555; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        #settings-btn:hover { transform: scale(1.1); }
         #hero-circle {
             width: 55px; height: 55px; background: var(--ui-bg);
             border: 3px solid var(--exp); border-radius: 50%;
@@ -139,7 +150,6 @@
         .inv-slot { width: 38px; height: 38px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; position: relative; }
         .inv-slot:hover { background: rgba(255,255,255,0.2); }
         .inv-slot.equipped { border-color: var(--gold); box-shadow: 0 0 5px var(--gold); }
-        .rarity-dot { position: absolute; bottom: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; border: 1px solid #000; }
         .item-lvl-tag { position: absolute; top: 1px; left: 2px; font-size: 8px; font-weight: 900; color: #fff; text-shadow: 1px 1px 1px #000; }
         
         .jewel-bar { display: flex; justify-content: center; gap: 20px; margin-bottom: 10px; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 12px; }
@@ -179,9 +189,29 @@
         .upg-total { font-size: 8px; color: #2ecc71; font-weight: 900; white-space: nowrap; }
         .upg-btn { width: 100%; height: 20px; font-size: 9px; padding: 0; border-radius: 4px; margin-top: 2px; }
         
-        .autosell-bar { display: flex; justify-content: space-around; background: rgba(0,0,0,0.4); padding: 4px; border-radius: 5px; margin-top: 8px; font-size: 9px; }
-        .autosell-bar label { display: flex; align-items: center; gap: 3px; cursor: pointer; }
-
+        .inv-slot.forge-selected { border-color: var(--hp); background: rgba(255, 71, 87, 0.2); }
+        .inv-slot.sell-selected { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); background: rgba(251, 197, 49, 0.25); }
+        
+        .inventory-sell-bar { background: linear-gradient(180deg, rgba(20,20,30,0.95) 0%, rgba(15,15,22,0.98) 100%); border: 1px solid rgba(251,197,49,0.3); border-radius: 8px; padding: 5px 8px; margin-top: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+        .inventory-sell-bar .sell-row { display: flex; align-items: center; justify-content: center; gap: 4px; }
+        .inventory-sell-bar .rarity-btn { width: 24px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid; font-size: 10px; font-weight: 900; cursor: pointer; transition: transform 0.1s, box-shadow 0.1s; display: flex; align-items: center; justify-content: center; }
+        .inventory-sell-bar .rarity-btn:hover { transform: scale(1.08); }
+        .inventory-sell-bar .rarity-btn.selected { box-shadow: 0 0 8px currentColor; }
+        .inventory-sell-bar .sell-selected-btn { padding: 2px 10px; height: 22px; font-size: 9px; background: linear-gradient(180deg, #fbc531 0%, #e0a800 100%); color: #000; border: 1px solid #8b6914; border-radius: 4px; cursor: pointer; font-weight: 900; box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+        .inventory-sell-bar .sell-selected-btn:hover { filter: brightness(1.1); }
+        .inventory-sell-bar .sell-selected-btn:disabled { opacity: 0.5; cursor: default; }
+        .inventory-sell-bar .divider { width: 1px; height: 14px; background: rgba(255,255,255,0.2); margin: 0 4px; }
+        .inventory-sell-bar .auto-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 8px; color: #888; }
+        .inventory-sell-bar .auto-row label { display: flex; align-items: center; gap: 2px; cursor: pointer; }
+        .inventory-sell-bar .auto-row input { width: 10px; height: 10px; margin: 0; accent-color: var(--gold); cursor: pointer; }
+        .forge-setup { display: flex; justify-content: center; align-items: center; gap: 20px; margin: 15px 0; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 15px; }
+        .forge-slot { width: 50px; height: 50px; background: rgba(255,255,255,0.05); border: 2px dashed rgba(255,255,255,0.2); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; position: relative; cursor: pointer; }
+        .forge-slot.has-item { border-style: solid; border-color: var(--gold); background: rgba(251, 197, 49, 0.1); }
+        .forge-arrow { font-size: 24px; color: var(--gold); }
+        .forge-avatar-box { text-align: center; margin-bottom: 10px; position: relative; }
+        .forge-blacksmith { font-size: 50px; display: block; margin-bottom: 5px; }
+        .forge-anvil { font-size: 30px; position: absolute; bottom: 0; right: 30%; }
+        
         .item-tooltip, .stat-tooltip { 
             position: absolute; background: var(--ui-bg); border: 2px solid var(--gold); 
             border-radius: 12px; padding: 8px; z-index: 10000; pointer-events: none; 
@@ -216,6 +246,8 @@
                 <div id="pts-notif">0</div>
             </div>
         </div>
+
+        <div id="settings-btn" class="ui" onclick="openModal('settings-modal')">⚙️</div>
 
         <div id="endless-box" class="ui">
             <span>ENDLESS</span>
@@ -271,16 +303,26 @@
 
                 <div class="inv-grid" id="inv-grid"></div>
 
-                <div class="autosell-bar">
-                    <span style="font-weight:900; color: #fff;">AUTO-SELL:</span>
-                    <label title="Sell Common items automatically"><input type="checkbox" id="sell-common" onchange="updateAutosell()"> <span style="color:#bdc3c7">C</span></label>
-                    <label title="Sell Uncommon items automatically"><input type="checkbox" id="sell-uncommon" onchange="updateAutosell()"> <span style="color:#2ecc71">U</span></label>
-                    <label title="Sell Rare items automatically"><input type="checkbox" id="sell-rare" onchange="updateAutosell()"> <span style="color:#3498db">R</span></label>
-                    <label title="Sell Epic items automatically"><input type="checkbox" id="sell-epic" onchange="updateAutosell()"> <span style="color:#9b59b6">E</span></label>
-                    <label title="Sell Legendary items automatically"><input type="checkbox" id="sell-legendary" onchange="updateAutosell()"> <span style="color:#f1c40f">L</span></label>
+                <div class="inventory-sell-bar">
+                    <div class="sell-row">
+                        <button class="rarity-btn" id="rarity-btn-common" data-r="common" style="color:#bdc3c7; background:#bdc3c733" onclick="selectAllOfRarity('common')" title="Выбрать Common">C</button>
+                        <button class="rarity-btn" id="rarity-btn-uncommon" data-r="uncommon" style="color:#2ecc71; background:#2ecc7133" onclick="selectAllOfRarity('uncommon')" title="Выбрать Uncommon">U</button>
+                        <button class="rarity-btn" id="rarity-btn-rare" data-r="rare" style="color:#3498db; background:#3498db33" onclick="selectAllOfRarity('rare')" title="Выбрать Rare">R</button>
+                        <button class="rarity-btn" id="rarity-btn-epic" data-r="epic" style="color:#9b59b6; background:#9b59b633" onclick="selectAllOfRarity('epic')" title="Выбрать Epic">E</button>
+                        <button class="rarity-btn" id="rarity-btn-legendary" data-r="legendary" style="color:#f1c40f; background:#f1c40f33" onclick="selectAllOfRarity('legendary')" title="Выбрать Legendary">L</button>
+                        <div class="divider"></div>
+                        <button class="sell-selected-btn" id="sell-selected-btn" onclick="sellSelectedItems()" title="Продать выбранные">💰 <span id="sell-selected-count">0</span></button>
+                    </div>
+                    <div class="auto-row">
+                        <span>Auto:</span>
+                        <label title="Автопродажа Common"><input type="checkbox" id="sell-common" onchange="updateAutosell()"><span style="color:#bdc3c7">C</span></label>
+                        <label title="Автопродажа Uncommon"><input type="checkbox" id="sell-uncommon" onchange="updateAutosell()"><span style="color:#2ecc71">U</span></label>
+                        <label title="Автопродажа Rare"><input type="checkbox" id="sell-rare" onchange="updateAutosell()"><span style="color:#3498db">R</span></label>
+                        <label title="Автопродажа Epic"><input type="checkbox" id="sell-epic" onchange="updateAutosell()"><span style="color:#9b59b6">E</span></label>
+                        <label title="Автопродажа Legendary"><input type="checkbox" id="sell-legendary" onchange="updateAutosell()"><span style="color:#f1c40f">L</span></label>
+                    </div>
                 </div>
-                <p style="font-size:8px; color:#aaa; text-align:center; margin-top:2px;">(Items checked above are sold instantly on drop)</p>
-                <p style="font-size:9px; color:#888; text-align:center; margin-top:5px;">Click to equip/unequip. Shift+Click to sell.</p>
+                <p style="font-size:8px; color:#666; text-align:center; margin:3px 0 0;">Shift+Click = продать</p>
             </div>
         </div>
 
@@ -657,6 +699,61 @@
             </div>
         </div>
 
+        <!-- FORGE MODAL -->
+        <div id="forge-modal" class="modal">
+            <div class="modal-content" style="width: 300px; border-color: #7f8c8d; padding-top: 10px;">
+                <div class="close" onclick="closeForge()">X</div>
+                <h3 style="color:#bdc3c7; margin-bottom: 10px;">BLACKSMITH</h3>
+                
+                <div id="forge-main-btns" style="display: flex; justify-content: center; margin-bottom: 10px;">
+                    <button class="add-btn" style="width: 100%; height: 35px; font-size: 14px;" onclick="toggleForgeUpgrade(true)">ITEM UPGRADE</button>
+                </div>
+
+                <div id="forge-upgrade-section" style="display: none; flex-direction: column; align-items: center;">
+                    <div class="forge-setup">
+                        <div id="forge-slot-jewel" class="forge-slot" onclick="removeForgeJewel()"></div>
+                        <div class="forge-arrow">➡️</div>
+                        <div id="forge-slot-item" class="forge-slot" onclick="removeForgeItem()"></div>
+                    </div>
+                    
+                    <!-- Селектор количества камней -->
+                    <div id="forge-count-selector" style="margin-bottom: 10px; display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.2); padding: 5px 10px; border-radius: 8px;">
+                        <span style="color: #aaa; font-size: 9px; font-weight: 900;">LEVELS:</span>
+                        <button class="add-btn" style="padding: 2px 8px;" onclick="changeForgeCount(-1)">-</button>
+                        <b id="forge-count-val" style="color: var(--exp); font-size: 14px; min-width: 20px; text-align: center;">1</b>
+                        <button class="add-btn" style="padding: 2px 8px;" onclick="changeForgeCount(1)">+</button>
+                    </div>
+
+                    <button id="forge-up-btn" class="add-btn" style="width: 120px; height: 40px; font-size: 18px; margin-bottom: 15px;" onclick="forgeUpgrade()" disabled>UP</button>
+                    
+                    <!-- Одетые вещи (Hero Card mini) - Перемещено сюда -->
+                    <div style="background: rgba(0,0,0,0.3); padding: 8px; border-radius: 12px; margin-bottom: 10px; width: 100%;">
+                        <div style="font-size: 8px; color: var(--gold); font-weight: 900; margin-bottom: 5px; text-align: center; letter-spacing: 1px;">EQUIPPED ON HERO</div>
+                        <div class="equip-mini-grid" id="forge-card-equip-grid" style="grid-template-columns: repeat(5, 1fr); gap: 4px; justify-items: center;">
+                            <div class="equip-mini-slot" id="fcard-head">🪖</div>
+                            <div class="equip-mini-slot" id="fcard-body">👕</div>
+                            <div class="equip-mini-slot" id="fcard-hands">🧤</div>
+                            <div class="equip-mini-slot" id="fcard-feet">👞</div>
+                            <div class="equip-mini-slot" id="fcard-belt">⌛</div>
+                            <div class="equip-mini-slot" id="fcard-sword">⚔️</div>
+                            <div class="equip-mini-slot" id="fcard-shield">🛡️</div>
+                            <div class="equip-mini-slot" id="fcard-amulet">📿</div>
+                            <div class="equip-mini-slot" id="fcard-ring1">💍</div>
+                            <div class="equip-mini-slot" id="fcard-ring2">💍</div>
+                        </div>
+                    </div>
+
+                    <div style="width: 100%;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                            <span style="color: #888; font-size: 10px; font-weight: 900;">SELECT FROM INVENTORY:</span>
+                            <button class="add-btn" style="font-size: 8px; padding: 2px 5px;" onclick="toggleForgeUpgrade(false)">BACK</button>
+                        </div>
+                        <div class="inv-grid" id="forge-inv-grid" style="max-height: 180px; overflow-y: auto; padding: 5px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- SKILLS MODAL -->
         <div id="skills-modal" class="modal">
             <div class="modal-content" style="border-color: #9b59b6;">
@@ -671,16 +768,35 @@
     </div>
 
     <script>
+        // Инициализация Telegram Web App (с поддержкой запуска вне Telegram)
+        const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : {};
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+
+        function showAlert(msg) {
+            try { if (typeof tg.showAlert === 'function') { tg.showAlert(msg); return; } } catch(e) {}
+            alert(msg);
+        }
+
+        function showConfirm(msg, callback) {
+            try {
+                if (typeof tg.showConfirm === 'function') {
+                    tg.showConfirm(msg, callback);
+                    return;
+                }
+            } catch(e) {}
+            if (confirm(msg)) callback(true);
+            else callback(false);
+        }
+
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const GAME_WIDTH = 360, GAME_HEIGHT = 640;
         canvas.width = GAME_WIDTH; canvas.height = GAME_HEIGHT;
 
         const knightSprites = { idle: [], attack: [], isLoaded: false };
-        const archerSprites = { idle: [], isLoaded: false };
         const arrowSprite = { img: new Image(), isLoaded: false };
         const idleFiles = ['idle1.png'], attackFiles = ['attack1.png', 'attack2.png'];
-        const archerFiles = ['archer1.png', 'archer2.png'];
         
         const RARITIES = {
             common: { name: 'Common', color: '#bdc3c7', chance: 70, stats: 1, mult: 1, price: 50 },
@@ -691,41 +807,35 @@
         };
 
         const ITEM_TYPES = {
-            head: { name: 'Helmet', icon: '🪖', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'armor', 'evasion', 'sta', 'str'] },
-            body: { name: 'Armor', icon: '👕', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'armor', 'regen', 'sta', 'str'] },
-            hands: { name: 'Gloves', icon: '🧤', main: ['str', 'agi', 'sta', 'int'], stats: ['attack', 'attackSpeed', 'crit', 'agi', 'str'] },
-            feet: { name: 'Boots', icon: '👞', main: ['str', 'agi', 'sta', 'int'], stats: ['evasion', 'attackSpeed', 'agi', 'spd', 'str'] },
-            belt: { name: 'Belt', icon: '<svg viewBox="0 0 24 24" width="32" height="32" style="display:block;"><rect x="2" y="10" width="20" height="4" rx="1" fill="#8d6e63"/><rect x="8" y="7" width="8" height="10" rx="1" fill="#f1c40f"/><rect x="10" y="9" width="4" height="6" rx="0.5" fill="#8d6e63"/></svg>', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'armor', 'regen', 'sta', 'str'] },
-            ring1: { name: 'Ring', icon: '💍', main: ['str', 'agi', 'sta', 'int'], stats: ['attack', 'crit', 'critdmg', 'goldBonus', 'int', 'str'] },
-            ring2: { name: 'Ring', icon: '💍', main: ['str', 'agi', 'sta', 'int'], stats: ['attack', 'crit', 'critdmg', 'goldBonus', 'int', 'str'] },
-            amulet: { name: 'Amulet', icon: '📿', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'evasion', 'critdmg', 'xpBonus', 'int', 'sta'] },
-            sword: { name: 'Weapon', icon: '⚔️', main: ['str', 'agi', 'sta', 'int'], stats: ['attack', 'attackSpeed', 'crit', 'critdmg', 'str'] },
-            shield: { name: 'Shield', icon: '🛡️', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'armor', 'evasion', 'regen', 'sta', 'str'] }
+            head: { name: 'Helmet', icon: '🪖', base: 'armor', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            body: { name: 'Armor', icon: '👕', base: 'armor', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            hands: { name: 'Gloves', icon: '🧤', base: 'armor', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            feet: { name: 'Boots', icon: '👞', base: 'evasion', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            belt: { name: 'Belt', icon: '<svg viewBox="0 0 24 24" width="32" height="32" style="display:block;"><rect x="2" y="10" width="20" height="4" rx="1" fill="#8d6e63"/><rect x="8" y="7" width="8" height="10" rx="1" fill="#f1c40f"/><rect x="10" y="9" width="4" height="6" rx="0.5" fill="#8d6e63"/></svg>', base: 'maxHp', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            ring1: { name: 'Ring', icon: '💍', base: 'goldBonus', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            ring2: { name: 'Ring', icon: '💍', base: 'goldBonus', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            amulet: { name: 'Amulet', icon: '📿', base: 'regen', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] },
+            sword: { name: 'Weapon', icon: '⚔️', base: 'attack', main: ['str', 'agi', 'sta', 'int'], stats: ['attack', 'attackSpeed', 'crit', 'critdmg'] },
+            shield: { name: 'Shield', icon: '🛡️', base: 'armor', main: ['str', 'agi', 'sta', 'int'], stats: ['maxHp', 'regen', 'armor', 'goldBonus', 'xpBonus', 'evasion'] }
         };
 
         const STAT_NAMES_FULL = {
-            maxHp: 'Max Health', armor: 'Armor', attack: 'Physical Attack', attackSpeed: 'Attack Speed',
+            maxHp: 'Max Health', armor: 'Armor', attack: 'DMG', attackSpeed: 'Attack Speed',
             evasion: 'Evasion Rate', crit: 'Critical Chance', critdmg: 'Critical Multiplier', regen: 'Life Regen',
-            goldBonus: 'Gold Bonus', xpBonus: 'Experience Bonus', spd: 'Move Speed'
+            goldBonus: 'Gold Bonus', xpBonus: 'Experience Bonus'
         };
         const STAT_NAMES_SHORT = {
-            maxHp: 'Health', armor: 'Armor', attack: 'Attack', attackSpeed: 'Speed',
+            maxHp: 'Health', armor: 'Armor', attack: 'DMG', attackSpeed: 'Atk Spd',
             evasion: 'Dodge', crit: 'Crit%', critdmg: 'CritX', regen: 'Regen',
             goldBonus: 'Gold%', xpBonus: 'XP%'
         };
 
         function loadSprites() {
-            let loaded = 0; const total = idleFiles.length + attackFiles.length + archerFiles.length + 1;
+            let loaded = 0; const total = idleFiles.length + attackFiles.length + 1;
             const check = () => { if(++loaded >= total) knightSprites.isLoaded = true; };
             idleFiles.forEach(p => { const img = new Image(); img.src = p; img.onload = check; knightSprites.idle.push(img); });
             attackFiles.forEach(p => { const img = new Image(); img.src = p; img.onload = check; knightSprites.attack.push(img); });
             
-            // Загрузка лучников
-            archerFiles.forEach(p => { 
-                const img = new Image(); img.src = p; img.onload = () => { archerSprites.isLoaded = true; check(); }; 
-                archerSprites.idle.push(img); 
-            });
-
             // Загрузка стрелы
             arrowSprite.img.src = 'arrow.png';
             arrowSprite.img.onload = () => { arrowSprite.isLoaded = true; check(); };
@@ -734,12 +844,12 @@
         const DEFAULT_STATE = {
             gold: 0, wave: 1, spawned: 0, endless: false, lastTimestamp: Date.now(),
             hero: { 
-                level: 1, xp: 0, next: 100, pts: 0, hp: 100, max: 100, arm: 0, atk: 1, spd: 1, eva: 0, crit: 5, mult: 2, regen: 0, icon: '🛡️', dead: false, 
+                level: 1, xp: 0, next: 100, pts: 0, hp: 100, max: 100, arm: 0, atk: 1, spd: 100, eva: 0, crit: 2, mult: 2, regen: 0, icon: '🛡️', dead: false, 
                 goldBonus: 1, xpBonus: 1,
                 str: 0, agi: 0, sta: 0, int: 0,
                 x: 140, y: 480
             },
-            prices: { dmg: 50, spd: 75, crit: 100, critdmg: 100, hp: 150, arm: 200, regen: 250, goldBonus: 300, xpBonus: 300, eva: 400 },
+            prices: { dmg: 50, spd: 100, crit: 500, critdmg: 100, hp: 150, arm: 200, regen: 250, goldBonus: 300, xpBonus: 300, eva: 800 },
             towers: {
                 left: { active: false, atk: 1, spd: 1, pen: 0, multi: 1, double: 0, crit: 0, critmult: 1.5, lastShot: 0, upgLevels: { atk: 0, spd: 0, pen: 0, multi: 0, double: 0, crit: 0, critmult: 0 }, prices: { atk: 100, spd: 150, pen: 300, multi: 2500, double: 2000, crit: 500, critmult: 800 } },
                 right: { active: false, atk: 1, spd: 1, pen: 0, multi: 1, double: 0, crit: 0, critmult: 1.5, lastShot: 0, upgLevels: { atk: 0, spd: 0, pen: 0, multi: 0, double: 0, crit: 0, critmult: 0 }, prices: { atk: 100, spd: 150, pen: 300, multi: 2500, double: 2000, crit: 500, critmult: 800 } },
@@ -761,6 +871,11 @@
         let lastSpawnTime = 0;
         let selectedTower = null;
         let selectedJewel = null; // 'power' or 'plus'
+        let selectedForSellIds = new Set(); // IDs предметов, выбранных для продажи
+        let forgeItem = null; // Item in forge slot
+        let forgeJewel = null; // Jewel in forge slot
+        let forgeUpgradeCount = 1;
+        let isForgeMode = false; // Flag to change behavior of item-info-modal
 
         // AUDIO SYSTEM (Web Audio API)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -812,10 +927,12 @@
         window.toggleSFX = () => { state.audio.sfx = !state.audio.sfx; updateUI(); save(); };
 
         window.resetGame = () => {
-            if (confirm("WARNING! All progress will be permanently deleted. Start over?")) {
-                localStorage.clear();
-                location.reload();
-            }
+            showConfirm("WARNING! All progress will be permanently deleted. Start over?", (confirmed) => {
+                if (confirmed) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            });
         };
 
         window.addEventListener('keydown', (e) => {
@@ -858,7 +975,7 @@
             constructor(w) {
                 this.y = -50; this.x = getRoadX(this.y);
                 this.max = Math.floor(Math.pow(1.2, w-1)); this.hp = this.max;
-                this.dmg = Math.floor(3 * Math.pow(1.08, w-1)); this.spd = 1.1 + Math.random()*0.4;
+                this.dmg = (w === 1) ? 1 : Math.floor(3 * Math.pow(1.08, w-1)); this.spd = 1.1 + Math.random()*0.4;
                 this.rad = 18; this.anim = Math.random()*10; this.col = ['#2ecc71','#3498db','#9b59b6','#f1c40f','#e74c3c'][(w-1)%5];
                 this.offX = (Math.random() - 0.5) * 120; 
                 this.lastAtk = 0;
@@ -953,7 +1070,7 @@
                         this.hits.push(m);
                         if (m.hp <= 0) { 
                             coins.push(new Coin(m.x, m.y));
-                            state.hero.xp += 20 * (state.hero.xpBonus || 1); 
+                            state.hero.xp += Math.floor((1 + state.wave * 0.4) * (state.hero.xpBonus || 1)); 
                             checkLootDrop(state.wave, m.x, m.y);
                             checkLevelUp();
                         }
@@ -1106,12 +1223,39 @@
             drawPlant(90, 480, false); drawPlant(270, 500, false);
 
             // Заголовок
-            ctx.fillStyle = '#fff'; ctx.font = "900 24px 'Comic Sans MS'"; ctx.textAlign = "center";
+            ctx.fillStyle = '#fff'; ctx.font = "900 24px 'Comfortaa'"; ctx.textAlign = "center";
             ctx.shadowBlur = 8; ctx.shadowColor = "#000";
             ctx.fillText("TEMPLE AREA", 180, 80);
             ctx.shadowBlur = 0;
             
-            // 6. Улучшенный Дворец (Храм)
+            // 6. Кузница (Forge)
+            const fX = 60, fY = 320;
+            // Тень под кузницей
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath(); ctx.ellipse(fX, fY+40, 40, 15, 0, 0, Math.PI*2); ctx.fill();
+            
+            // Здание кузницы
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(fX-30, fY, 60, 50);
+            ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2;
+            ctx.strokeRect(fX-30, fY, 60, 50);
+            // Крыша
+            ctx.fillStyle = '#c0392b';
+            ctx.beginPath();
+            ctx.moveTo(fX-40, fY); ctx.lineTo(fX, fY-30); ctx.lineTo(fX+40, fY);
+            ctx.fill(); ctx.stroke();
+            // Труба с дымом
+            ctx.fillStyle = '#34495e';
+            ctx.fillRect(fX+15, fY-25, 10, 20);
+            ctx.fillStyle = 'rgba(127, 140, 141, 0.6)';
+            for(let i=0; i<3; i++) {
+                ctx.beginPath(); ctx.arc(fX+20, fY-35-(i*10), 5+i, 0, Math.PI*2); ctx.fill();
+            }
+            
+            ctx.fillStyle = '#fff'; ctx.font = "900 12px 'Comfortaa'"; ctx.textAlign = "center";
+            ctx.fillText("FORGE", fX, fY + 65);
+
+            // 7. Улучшенный Дворец (Храм)
             const pX = 180, pY = 320;
             const pLvl = state.palaceLevel || 1;
             
@@ -1168,10 +1312,10 @@
                 ctx.fillRect(pX+35, pY+10, 15, 15);
             }
             
-            ctx.fillStyle = '#fff'; ctx.font = "900 18px 'Comic Sans MS'";
+            ctx.fillStyle = '#fff'; ctx.font = "900 18px 'Comfortaa'";
             ctx.fillText(`PALACE LVL ${pLvl}`, pX, pY + 100);
             if (pLvl < 2) {
-                ctx.fillStyle = '#fbc531'; ctx.font = "bold 13px 'Comic Sans MS'";
+                ctx.fillStyle = '#fbc531'; ctx.font = "bold 13px 'Comfortaa'";
                 ctx.fillText("UPGRADE TO LVL 2 (100M 💰)", pX, pY + 120);
             }
         }
@@ -1212,34 +1356,54 @@
                 score: 0
             };
 
-            // 1. Гарантированный бонус к основным статам (Implicit)
+            // 0. Базовый показатель (Core Stat) - ГАРАНТИРОВАННО
+            const bKey = type.base;
+            let bVal = 0;
+            if (bKey === 'attack') bVal = Number(((5 + Math.random() * 5) * rarity.mult * (1 + w * 0.05)).toFixed(1));
+            if (bKey === 'armor') bVal = Math.floor((5 + Math.random() * 10) * rarity.mult * (1 + w * 0.03));
+            if (bKey === 'maxHp') bVal = Math.floor((100 + Math.random() * 200) * rarity.mult * (1 + w * 0.05));
+            if (bKey === 'attackSpeed') bVal = Math.floor(5 + Math.random() * 8); // 5-12 flat
+            if (bKey === 'evasion') bVal = Math.max(1, Math.floor((2 + Math.random() * 4) * (0.5 + rarity.mult * 0.15)));
+            if (bKey === 'regen') bVal = Math.max(0.1, Number(((2 + Math.random() * 4) * rarity.mult * (1 + w * 0.02)).toFixed(1)));
+            if (bKey === 'goldBonus') bVal = Math.max(0.01, Number(((0.05 + Math.random() * 0.1) * rarity.mult).toFixed(2)));
+            if (bKey === 'xpBonus') bVal = Math.max(0.01, Number(((0.05 + Math.random() * 0.1) * rarity.mult).toFixed(2)));
+            item.stats[bKey] = bVal;
+
+            // 1. Гарантированный бонус к основным статам героя (STR, AGI, STA, INT) - ГАРАНТИРОВАННО (минимум 1)
+            const mainHeroStats = ['str', 'agi', 'sta', 'int'];
             const mainStatCount = rarityKey === 'legendary' ? 2 : 1;
+            // Выбираем из списка разрешенных для этого типа предмета
+            const availableMain = type.main.filter(s => mainHeroStats.includes(s));
+            
             for (let i = 0; i < mainStatCount; i++) {
-                const sKey = type.main[Math.floor(Math.random() * type.main.length)];
-                const val = Math.floor((1 + Math.random() * 2) * rarity.mult * (1 + w * 0.03));
+                const sKey = availableMain[Math.floor(Math.random() * availableMain.length)];
+                const val = Math.floor((2 + Math.random() * 3) * rarity.mult * (1 + w * 0.03));
                 item.stats[sKey] = (item.stats[sKey] || 0) + Math.max(1, val);
             }
 
-            // 2. Генерируем дополнительные случайные статы (Secondary Bonuses)
-            const secondaryPool = type.stats.filter(s => !['str','agi','sta','int'].includes(s));
+            // 2. Генерируем дополнительные случайные бонусы (Secondary Bonuses) - ГАРАНТИРОВАННО (минимум 1)
+            const secondaryPool = type.stats.filter(s => !mainHeroStats.includes(s) && s !== type.base);
             const secondaryCount = Math.max(1, rarity.stats); 
             
             for (let i = 0; i < secondaryCount; i++) {
                 const sKey = secondaryPool[Math.floor(Math.random() * secondaryPool.length)];
                 let val = 0;
-                if (sKey === 'maxHp') val = Math.floor((10 + Math.random() * 20) * rarity.mult * (1 + w * 0.05));
-                if (sKey === 'armor') val = Math.floor((1 + Math.random() * 2) * rarity.mult * (1 + w * 0.02));
-                if (sKey === 'attack') val = Number(((0.5 + Math.random()) * rarity.mult * (1 + w * 0.03)).toFixed(1));
-                if (sKey === 'attackSpeed') val = Number(((0.1 + Math.random() * 0.2) * rarity.mult).toFixed(2));
-                if (sKey === 'evasion') val = Math.floor((1 + Math.random() * 3) * rarity.mult);
-                if (sKey === 'crit') val = Math.floor((2 + Math.random() * 5) * rarity.mult);
-                if (sKey === 'critdmg') val = Number(((0.1 + Math.random() * 0.3) * rarity.mult).toFixed(2));
-                if (sKey === 'regen') val = Number(((0.2 + Math.random() * 0.5) * rarity.mult).toFixed(1));
-                if (sKey === 'goldBonus') val = Number(((0.02 + Math.random() * 0.05) * rarity.mult).toFixed(2));
-                if (sKey === 'xpBonus') val = Number(((0.02 + Math.random() * 0.05) * rarity.mult).toFixed(2));
-                if (sKey === 'spd') val = Number(((0.05 + Math.random() * 0.1) * rarity.mult).toFixed(2));
+                if (sKey === 'maxHp') val = Math.max(1, Math.floor((20 + Math.random() * 40) * rarity.mult * (1 + w * 0.05)));
+                if (sKey === 'armor') val = Math.max(1, Math.floor((2 + Math.random() * 4) * rarity.mult * (1 + w * 0.02)));
+                if (sKey === 'attack') val = Math.max(0.1, Number(((1 + Math.random() * 2) * rarity.mult * (1 + w * 0.03)).toFixed(1)));
+                if (sKey === 'attackSpeed') val = Math.floor(5 + Math.random() * 8); // 5-12 flat per roll
+                if (sKey === 'evasion') val = Math.max(1, Math.floor((1 + Math.random() * 2) * (0.5 + rarity.mult * 0.2))); // min 1, no zeros
+                if (sKey === 'crit') val = Math.max(1, Math.floor((1 + Math.random() * 2) * (0.5 + rarity.mult * 0.15))); // min 1, no zeros
+                if (sKey === 'critdmg') val = Math.max(0.1, Number(((0.2 + Math.random() * 0.4) * rarity.mult).toFixed(2)));
+                if (sKey === 'regen') val = Math.max(0.1, Number(((0.5 + Math.random() * 1.5) * rarity.mult).toFixed(1)));
+                if (sKey === 'goldBonus') val = Math.max(0.01, Number(((0.03 + Math.random() * 0.07) * rarity.mult).toFixed(2)));
+                if (sKey === 'xpBonus') val = Math.max(0.01, Number(((0.03 + Math.random() * 0.07) * rarity.mult).toFixed(2)));
                 
                 item.stats[sKey] = (item.stats[sKey] || 0) + val;
+            }
+            // Никаких нулевых параметров
+            for (const k of Object.keys(item.stats)) {
+                if (item.stats[k] === 0) item.stats[k] = ['goldBonus','xpBonus'].includes(k) ? 0.01 : (['regen','attack','critdmg'].includes(k) ? 0.1 : 1);
             }
             
             item.score = calculateItemScore(item);
@@ -1262,6 +1426,28 @@
             return Math.floor(score);
         }
 
+        // Бонусы апгрейдов: растут с уровнем (%-подобное масштабирование)
+        function getUpgBonus(k, lvl) {
+            if (lvl < 1) return 0;
+            if (k === 'dmg') return Math.floor(10 * (1 + (lvl - 1) * 0.025));
+            if (k === 'spd') return Math.floor(5 * (1 + (lvl - 1) * 0.02)); // 5 base, +2% per level
+            if (k === 'hp') return Math.floor(120 * (1 + (lvl - 1) * 0.02));
+            if (k === 'arm') return Math.floor(2.5 * (1 + (lvl - 1) * 0.03) * 10) / 10;
+            if (k === 'crit') return 0.5; // +0.5% per level, cap 40
+            if (k === 'critdmg') return 0.2;
+            if (k === 'eva') return 1;
+            if (k === 'goldBonus' || k === 'xpBonus') return Number((0.1 * (1 + (lvl - 1) * 0.02)).toFixed(2)); // 10% base, +2% growth per level
+            if (k === 'regen') return null; // special
+            return 0;
+        }
+        function getUpgTotalBonus(k, lvl) {
+            if (lvl < 1) return 0;
+            if (k === 'regen') return null;
+            let sum = 0;
+            for (let i = 1; i <= lvl; i++) sum += getUpgBonus(k, i);
+            return sum;
+        }
+
         function getHeroStats() {
             let s = JSON.parse(JSON.stringify(state.hero));
             
@@ -1278,12 +1464,12 @@
             // 2. Расчет производных
             s.atk += (s.str || 0) * 0.5;
             s.mult += (s.str || 0) * 0.05;
-            s.spd += (s.agi || 0) * 0.02;
-            s.eva += (s.agi || 0) * 1;
-            s.crit += (s.agi || 0) * 1;
+            s.spd += (s.agi || 0) * 0.5; // Атакующая скорость (1 AGI = +0.5)
+            s.eva += (s.agi || 0) * 0.5; // 0.5% evasion per AGI - hard to cap
+            s.crit += (s.agi || 0) * 0.25; // 0.25% crit per AGI - hard to cap
             s.max += (s.sta || 0) * 20;
             s.arm += (s.sta || 0) * 0.5;
-            s.regen += (s.sta || 0) * 0.15; // Увеличено в 1.5 раза: было 0.1
+            s.regen += (s.sta || 0) * 0.15;
             s.xpBonus = (s.xpBonus || 1) + (s.int || 0) * 0.03;
             s.goldBonus = (s.goldBonus || 1) + (s.int || 0) * 0.03;
 
@@ -1306,7 +1492,8 @@
                     else if (k === 'xpBonus') s.xpBonus += finalV;
                 }
             });
-            s.eva = Math.min(75, s.eva);
+            s.eva = Math.min(60, s.eva);
+            s.crit = Math.min(40, s.crit); // cap 40%, hard to achieve
             return s;
         }
 
@@ -1317,7 +1504,7 @@
                 particles.push({x, y, t:"💎 Power", c:"#00a8ff", l:1.5, vy:-1.5});
             }
 
-            if (Math.random() * 100 < 15) { // 15% шанс дропа шмота (было 8%)
+            if (Math.random() * 100 < 1.5) { // 1.5% шанс дропа шмота
                 const item = generateItem(w);
                 if (state.autosell[item.rarityKey]) {
                     state.gold += item.price;
@@ -1360,15 +1547,15 @@
 
             const hStats = getHeroStats();
             const now = performance.now();
-            const minSpawnInterval = 100; // Быстрее в 2 раза
+            const minSpawnInterval = 250; // Интервал между спавнами (мс)
 
             if (state.endless) {
-                if (monsters.length < 30 && now - lastSpawnTime > minSpawnInterval) { // В 2 раза больше монстров
+                if (monsters.length < 30 && now - lastSpawnTime > minSpawnInterval) {
                     monsters.push(new Monster(state.wave));
                     lastSpawnTime = now;
                 }
             } else {
-                let target = Math.min(100, Math.floor((t - waveStart) / 100)); // Быстрее в 2 раза
+                let target = Math.min(100, Math.floor((t - waveStart) / 250)); // 1 монстр каждые 250 мс
                 if (state.spawned < target && state.spawned < 100 && now - lastSpawnTime > minSpawnInterval) {
                     const m = new Monster(state.wave);
                     m.y -= Math.random() * 20; 
@@ -1401,9 +1588,9 @@
                 const distToMob = Math.hypot(targetMob.x - state.hero.x, targetMob.y - state.hero.y);
                 if (distToMob > 60) { // Герой идет к цели, только если она дальше 60 пикселей
                     const angle = Math.atan2(targetMob.y - state.hero.y, targetMob.x - state.hero.x);
-                    const moveSpd = 2;
-                    const nextX = state.hero.x + Math.cos(angle) * moveSpd;
-                    const nextY = state.hero.y + Math.sin(angle) * moveSpd;
+                    const currentMoveSpd = 2.5; // Фиксированная скорость
+                    const nextX = state.hero.x + Math.cos(angle) * currentMoveSpd;
+                    const nextY = state.hero.y + Math.sin(angle) * currentMoveSpd;
                     
                     // Проверка границ привязки (leash)
                     if (Math.hypot(nextX - homeX, nextY - homeY) < leashRadius) {
@@ -1416,12 +1603,14 @@
                 const dToHome = Math.hypot(state.hero.x - homeX, state.hero.y - homeY);
                 if (dToHome > 2) {
                     const angle = Math.atan2(homeY - state.hero.y, homeX - state.hero.x);
-                    state.hero.x += Math.cos(angle) * 2;
-                    state.hero.y += Math.sin(angle) * 2;
+                    state.hero.x += Math.cos(angle) * 2.5;
+                    state.hero.y += Math.sin(angle) * 2.5;
                 }
             }
 
-            if(Date.now() - (state.hero.last || 0) > 1000/hStats.spd) {
+            const maxAtkSpd = 1000;
+            const effSpd = Math.min(hStats.spd, maxAtkSpd);
+            if(Date.now() - (state.hero.last || 0) > 100000/effSpd) {
                 let targets = monsters.filter(m => Math.hypot(m.x - state.hero.x, m.y - state.hero.y) < 70);
                 if(targets.length > 0) {
                     targets.forEach(m => {
@@ -1432,7 +1621,7 @@
                         particles.push({x:m.x, y:m.y-25, t:formatNum(dmg)+(crit?"!!":""), c:crit?"#fbc531":"#fff", l:1, vy:-2});
                         SFX.hit();
                         if(m.hp <= 0) { 
-                            state.hero.xp += 20 * (state.hero.xpBonus || 1); 
+                            state.hero.xp += Math.floor((1 + state.wave * 0.4) * (state.hero.xpBonus || 1)); 
                             coins.push(new Coin(m.x, m.y)); 
                             checkLootDrop(state.wave, m.x, m.y);
                             checkLevelUp(); 
@@ -1488,7 +1677,7 @@
                 if (alive && m.nearHero && !state.hero.dead) {
                     if (Date.now() - m.lastAtk > 1000) { // Атака раз в секунду
                         if(Math.random()*100 >= hStats.eva) {
-                            let d = Math.max(1, m.dmg - hStats.arm); 
+                            let d = Math.max(1, Math.floor(m.dmg * 100 / (100 + hStats.arm))); 
                             state.hero.hp -= d;
                             particles.push({x:state.hero.x, y:state.hero.y, t:`-${formatNum(d)}`, c:"#ff4757", l:1, vy:-2});
                             if(state.hero.hp <= 0) die();
@@ -1568,27 +1757,26 @@
                 towerPositions.push([110, 500, 'midLeft'], [250, 500, 'midRight']);
             }
             towerPositions.forEach(([tx, ty, side]) => {
-                ctx.fillStyle = '#34495e'; ctx.fillRect(tx-25, ty, 50, 60);
-                ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(tx-25, ty, 50, 60);
-                ctx.fillStyle = '#2c3e50'; ctx.fillRect(tx-30, ty-10, 60, 15);
+                // База вышки
+                ctx.fillStyle = '#34495e'; ctx.fillRect(tx-20, ty, 40, 60);
+                ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(tx-20, ty, 40, 60);
+                
+                // Верхняя платформа
+                ctx.fillStyle = '#2c3e50'; ctx.fillRect(tx-25, ty-10, 50, 15);
+                ctx.strokeRect(tx-25, ty-10, 50, 15);
+                
                 if (state.towers && state.towers[side] && state.towers[side].active) {
-                    if (archerSprites.isLoaded && archerSprites.idle.length > 0) {
-                        const img = archerSprites.idle[Math.floor(Date.now()/300) % archerSprites.idle.length];
-                        
-                        ctx.save();
-                        ctx.translate(tx, ty);
-                        // Разворачиваем тех, кто справа, влево
-                        if (side === 'right' || side === 'midRight') ctx.scale(-1, 1);
-                        
-                        // Увеличили на 15%: ширина 115 (было 100), высота 144 (было 125)
-                        // Скорректировали смещение для центровки
-                        ctx.drawImage(img, -57.5, -63, 115, 144);
-                        ctx.restore();
-                    } else {
-                        ctx.font = "20px Arial"; ctx.textAlign="center"; ctx.fillText("🏹", tx, ty+5);
-                    }
+                    // Крыша вышки
+                    ctx.fillStyle = '#7f8c8d';
+                    ctx.beginPath();
+                    ctx.moveTo(tx-25, ty-10); ctx.lineTo(tx, ty-45); ctx.lineTo(tx+25, ty-10);
+                    ctx.fill(); ctx.stroke();
+                    
+                    // Бойница (откуда летят стрелы)
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(tx-6, ty-25, 12, 10);
                 } else {
-                    ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.font = "10px Arial"; ctx.textAlign="center"; ctx.fillText("CLICK", tx, ty+5);
+                    ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.font = "900 10px 'Comfortaa'"; ctx.textAlign="center"; ctx.fillText("CLICK", tx, ty+5);
                 }
             });
 
@@ -1605,7 +1793,7 @@
                 const sw = state.hero.atking ? 130 : 100;
                 const sh = state.hero.atking ? 156 : 120;
                 ctx.drawImage(img, -sw/2, -sh * 0.58, sw, sh);
-            } else { ctx.font="40px Arial"; ctx.textAlign="center"; ctx.fillText(state.hero.icon || '🛡️', 0, 0); }
+            } else { ctx.font="40px 'Comfortaa'"; ctx.textAlign="center"; ctx.fillText(state.hero.icon || '🛡️', 0, 0); }
             ctx.restore();
             
             const hStats = getHeroStats();
@@ -1615,21 +1803,23 @@
             monsters.forEach(m => m.draw());
             coins.forEach(c => c.draw());
             arrows.forEach(a => a.draw());
-            particles.forEach(p => { ctx.globalAlpha=p.l; ctx.fillStyle=p.c; ctx.font="900 18px 'Comic Sans MS'"; ctx.strokeStyle='#000'; ctx.lineWidth=3; ctx.strokeText(p.t,p.x,p.y); ctx.fillText(p.t,p.x,p.y); ctx.globalAlpha=1; });
+            particles.forEach(p => { ctx.globalAlpha=p.l; ctx.fillStyle=p.c; ctx.font="900 18px 'Comfortaa'"; ctx.strokeStyle='#000'; ctx.lineWidth=3; ctx.strokeText(p.t,p.x,p.y); ctx.fillText(p.t,p.x,p.y); ctx.globalAlpha=1; });
         }
 
         window.buyPalaceUpg = () => {
             if (state.gold < 100000000) {
-                alert("Not enough gold! Need 100M.");
+                showAlert("Not enough gold! Need 100M.");
                 return;
             }
-            if (confirm("Upgrade Palace to Level 2? This will unlock 2 additional towers on the wall!")) {
-                state.gold -= 100000000;
-                state.palaceLevel = 2;
-                SFX.upg();
-                save();
-                updateUI();
-            }
+            showConfirm("Upgrade Palace to Level 2? This will unlock 2 additional towers on the wall!", (confirmed) => {
+                if (confirmed) {
+                    state.gold -= 100000000;
+                    state.palaceLevel = 2;
+                    SFX.upg();
+                    save();
+                    updateUI();
+                }
+            });
         };
 
         canvas.addEventListener('mousedown', (e) => {
@@ -1646,6 +1836,10 @@
                 // Клик по дворцу (примерные координаты центрального здания)
                 if (x > 120 && x < 240 && y > 280 && y < 400) {
                     if ((state.palaceLevel || 1) < 2) buyPalaceUpg();
+                }
+                // Клик по кузнице (Forge)
+                if (x > 30 && x < 90 && y > 300 && y < 400) {
+                    openForge();
                 }
                 return;
             }
@@ -1666,6 +1860,239 @@
                 }
             }
         });
+
+        window.openForge = () => {
+            forgeItem = null;
+            forgeJewel = null;
+            forgeUpgradeCount = 1;
+            isForgeMode = true;
+            toggleForgeUpgrade(false);
+            openModal('forge-modal');
+        };
+
+        window.closeForge = () => {
+            isForgeMode = false;
+            closeModal('forge-modal');
+        };
+
+        window.toggleForgeUpgrade = (show) => {
+            document.getElementById('forge-main-btns').style.display = show ? 'none' : 'flex';
+            document.getElementById('forge-upgrade-section').style.display = show ? 'flex' : 'none';
+            if (show) renderForgeInventory();
+        };
+
+        window.changeForgeCount = (val) => {
+            const maxLvl = 10;
+            const currentLvl = forgeItem ? (forgeItem.level || 0) : 0;
+            const maxPossible = maxLvl - currentLvl;
+            
+            const jewelInInv = forgeJewel ? forgeJewel.count : 0;
+            const limit = Math.min(maxPossible, jewelInInv);
+            
+            forgeUpgradeCount = Math.max(1, Math.min(limit || 1, forgeUpgradeCount + val));
+            document.getElementById('forge-count-val').innerText = forgeUpgradeCount;
+            updateForgeSlots();
+        };
+
+        window.renderForgeInventory = () => {
+            const grid = document.getElementById('forge-inv-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            
+            // 1. Отрисовка одетых вещей в кузнице
+            const slots = ['head','body','hands','feet','belt','sword','shield','amulet','ring1','ring2'];
+            slots.forEach(slot => {
+                const el = document.getElementById('fcard-' + slot);
+                if (!el) return;
+                const item = state.equipped[slot];
+                
+                let icon = ITEM_TYPES[slot]?.icon || '❓';
+                if (typeof icon === 'string' && icon.includes('<svg')) icon = icon.replace('width="32"', 'width="16"').replace('height="32"', 'height="16"');
+                
+                el.innerHTML = item ? (ITEM_TYPES[item.typeKey] || ITEM_TYPES['ring1']).icon : icon;
+                el.className = item ? 'equip-mini-slot has-item' : 'equip-mini-slot';
+                el.style.opacity = item ? '1' : '0.3';
+                el.style.borderColor = item ? RARITIES[item.rarityKey].color : '';
+                el.style.background = item ? `${RARITIES[item.rarityKey].color}22` : '';
+
+                if (item) {
+                    if (item.level) el.innerHTML += `<div class="lvl-tag">+${item.level}</div>`;
+                    el.innerHTML += `<div class="power-tag">${formatNum(calculateItemScore(item))}</div>`;
+                    el.onclick = (e) => {
+                        e.stopPropagation();
+                        openItemInfo(item, slot, true);
+                    };
+                } else {
+                    el.onclick = null;
+                }
+            });
+
+            // 2. Отрисовка инвентаря рюкзака
+            state.inventory.forEach((item, idx) => {
+                const slot = document.createElement('div');
+                slot.className = 'inv-slot';
+                
+                if (item.isJewel && item.jewelType === 'power') {
+                    slot.innerHTML = item.icon;
+                    if (forgeJewel && forgeJewel.id === item.id) slot.classList.add('forge-selected');
+                    const count = document.createElement('div');
+                    count.className = 'count-tag';
+                    count.innerText = 'x' + formatNum(item.count);
+                    slot.appendChild(count);
+                    slot.onclick = () => selectForgeJewel(item);
+                } else if (!item.isJewel) {
+                    const type = ITEM_TYPES[item.typeKey] || ITEM_TYPES['ring1'];
+                    slot.innerHTML = type.icon;
+                    const rCol = RARITIES[item.rarityKey].color;
+                    slot.style.borderColor = rCol;
+                    slot.style.background = rCol + "22";
+                    slot.style.boxShadow = `inset 0 0 10px ${rCol}33`;
+                    
+                    if (forgeItem && forgeItem.id === item.id) slot.classList.add('forge-selected');
+                    
+                    if (item.level) {
+                        const tag = document.createElement('div');
+                        tag.className = 'item-lvl-tag';
+                        tag.innerText = '+' + item.level;
+                        slot.appendChild(tag);
+                    }
+                    
+                    const itemScore = calculateItemScore(item);
+                    const pTag = document.createElement('div');
+                    pTag.className = 'power-tag';
+                    
+                    // Сравнение (UP/DOWN стрелки)
+                    let equipped = null;
+                    if (item.typeKey && item.typeKey.startsWith('ring')) {
+                        const s1 = state.equipped.ring1 ? calculateItemScore(state.equipped.ring1) : 0;
+                        const s2 = state.equipped.ring2 ? calculateItemScore(state.equipped.ring2) : 0;
+                        equipped = { score: Math.min(s1, s2) };
+                    } else if (item.typeKey && state.equipped[item.typeKey]) {
+                        equipped = { score: calculateItemScore(state.equipped[item.typeKey]) };
+                    }
+
+                    if (equipped) {
+                        if (itemScore > equipped.score) {
+                            pTag.classList.add('up');
+                            pTag.innerHTML = `${formatNum(itemScore)}<span class="trend-arrow">▲</span>`;
+                        } else if (itemScore < equipped.score) {
+                            pTag.classList.add('down');
+                            pTag.innerHTML = `${formatNum(itemScore)}<span class="trend-arrow">▼</span>`;
+                        } else {
+                            pTag.innerText = formatNum(itemScore);
+                        }
+                    } else {
+                        pTag.innerText = formatNum(itemScore);
+                    }
+                    slot.appendChild(pTag);
+
+                    slot.onclick = () => openItemInfo(item, idx, false);
+                }
+                grid.appendChild(slot);
+            });
+            updateForgeSlots();
+        };
+
+        window.selectForgeJewel = (item) => {
+            forgeJewel = item;
+            renderForgeInventory();
+        };
+
+        window.selectForgeItem = (item) => {
+            forgeItem = item;
+            forgeUpgradeCount = 1;
+            document.getElementById('forge-count-val').innerText = forgeUpgradeCount;
+            renderForgeInventory();
+        };
+
+        window.removeForgeJewel = () => {
+            forgeJewel = null;
+            forgeUpgradeCount = 1;
+            document.getElementById('forge-count-val').innerText = forgeUpgradeCount;
+            renderForgeInventory();
+        };
+
+        window.removeForgeItem = () => {
+            forgeItem = null;
+            forgeUpgradeCount = 1;
+            document.getElementById('forge-count-val').innerText = forgeUpgradeCount;
+            renderForgeInventory();
+        };
+
+        window.updateForgeSlots = () => {
+            const jSlot = document.getElementById('forge-slot-jewel');
+            const iSlot = document.getElementById('forge-slot-item');
+            const upBtn = document.getElementById('forge-up-btn');
+            
+            if (forgeJewel) {
+                jSlot.innerHTML = forgeJewel.icon + `<div class="count-tag">x${forgeJewel.count}</div>`;
+                jSlot.classList.add('has-item');
+            } else {
+                jSlot.innerHTML = '';
+                jSlot.classList.remove('has-item');
+            }
+            
+            if (forgeItem) {
+                const type = ITEM_TYPES[forgeItem.typeKey] || ITEM_TYPES['ring1'];
+                iSlot.innerHTML = type.icon;
+                iSlot.style.borderColor = RARITIES[forgeItem.rarityKey].color;
+                iSlot.classList.add('has-item');
+                if (forgeItem.level) {
+                    iSlot.innerHTML += `<div class="item-lvl-tag">+${forgeItem.level}</div>`;
+                }
+            } else {
+                iSlot.innerHTML = '';
+                iSlot.style.borderColor = '';
+                iSlot.classList.remove('has-item');
+            }
+            
+            // Коррекция количества если превышает лимиты
+            const maxPossible = 10 - (forgeItem ? (forgeItem.level || 0) : 0);
+            const jewelAvailable = forgeJewel ? forgeJewel.count : 0;
+            const limit = Math.min(maxPossible, jewelAvailable);
+            if (forgeUpgradeCount > limit && limit > 0) {
+                forgeUpgradeCount = limit;
+                document.getElementById('forge-count-val').innerText = forgeUpgradeCount;
+            }
+
+            const canUp = forgeJewel && forgeItem && (forgeItem.level || 0) < 10 && forgeJewel.count >= forgeUpgradeCount;
+            upBtn.disabled = !canUp;
+            upBtn.innerText = forgeUpgradeCount > 1 ? `UP +${forgeUpgradeCount}` : "UP";
+        };
+
+        window.forgeUpgrade = () => {
+            if (!forgeJewel || !forgeItem || (forgeItem.level || 0) >= 10) return;
+            
+            // Расход камней
+            const jIdx = state.inventory.findIndex(i => i.id === forgeJewel.id);
+            if (jIdx === -1 || state.inventory[jIdx].count < forgeUpgradeCount) return;
+            
+            state.inventory[jIdx].count -= forgeUpgradeCount;
+            const addedLevels = forgeUpgradeCount;
+
+            if (state.inventory[jIdx].count <= 0) {
+                state.inventory.splice(jIdx, 1);
+                forgeJewel = null;
+            }
+            
+            // Улучшение предмета
+            forgeItem.level = (forgeItem.level || 0) + addedLevels;
+            forgeItem.score = calculateItemScore(forgeItem);
+            
+            SFX.upg();
+            particles.push({x: 180, y: 300, t: `SUCCESS! +${addedLevels}`, c: "#2ecc71", l: 2, vy: -1});
+            
+            // Если улучшаемый предмет был экипирован, обновляем стейт героя
+            for (let slot in state.equipped) {
+                if (state.equipped[slot] && state.equipped[slot].id === forgeItem.id) {
+                    state.equipped[slot] = forgeItem;
+                    break;
+                }
+            }
+
+            renderForgeInventory();
+            save();
+        };
 
         function openArcherModal() {
             const tw = state.towers[selectedTower];
@@ -1752,7 +2179,7 @@
                         <div style="${headerStyle}">⚔️ DAMAGE</div>
                         <div style="${groupStyle}">
                             <div>⚔️ ATK: <b>${formatNum(hStats.atk)}</b></div>
-                            <div>🏹 SPD: <b>${hStats.spd.toFixed(2)}</b></div>
+                            <div>🏹 SPD: <b>${Math.round(hStats.spd)}</b></div>
                             <div>🎯 CRIT: <b>${hStats.crit.toFixed(0)}%</b></div>
                             <div>💥 MULT: <b>${hStats.mult.toFixed(1)}x</b></div>
                         </div>
@@ -1778,7 +2205,7 @@
                     document.getElementById('stat-hp').innerText = formatNum(hStats.max);
                     document.getElementById('stat-atk').innerText = formatNum(hStats.atk);
                     document.getElementById('stat-arm').innerText = formatNum(hStats.arm);
-                    document.getElementById('stat-spd').innerText = hStats.spd.toFixed(1);
+                    document.getElementById('stat-spd').innerText = Math.round(hStats.spd);
                     document.getElementById('stat-eva').innerText = hStats.eva.toFixed(0) + '%';
                 }
 
@@ -1908,43 +2335,66 @@
                     let totalBonusVal = "";
 
                     if (k === 'dmg') {
-                        nextBonusVal = `+${formatNum(5 + Math.floor(lvl/2))}`;
-                        let sum = 0; for(let i=1; i<=lvl; i++) sum += (5 + Math.floor(i/2));
-                        totalBonusVal = `+${formatNum(sum)}`;
+                        const nextB = getUpgBonus(k, lvl + 1);
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = `+${formatNum(nextB)}`;
+                        totalBonusVal = `+${formatNum(totalB)}`;
                     }
                     else if (k === 'hp') {
-                        nextBonusVal = `+${formatNum(100 + Math.floor(lvl/2)*20)}`;
-                        let sum = 0; for(let i=1; i<=lvl; i++) sum += (100 + Math.floor(i/2)*20);
-                        totalBonusVal = `+${formatNum(sum)}`;
+                        const nextB = getUpgBonus(k, lvl + 1);
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = `+${formatNum(nextB)}`;
+                        totalBonusVal = `+${formatNum(totalB)}`;
                     }
                     else if (k === 'arm') {
-                        nextBonusVal = `+${formatNum(2 + Math.floor(lvl/5))}`;
-                        let sum = 0; for(let i=1; i<=lvl; i++) sum += (2 + Math.floor(i/5));
-                        totalBonusVal = `+${formatNum(sum)}`;
+                        const nextB = getUpgBonus(k, lvl + 1);
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = `+${nextB % 1 ? nextB.toFixed(1) : formatNum(nextB)}`;
+                        totalBonusVal = `+${totalB % 1 ? totalB.toFixed(1) : formatNum(totalB)}`;
                     }
-                    else if (k === 'spd') { nextBonusVal = "+0.1"; totalBonusVal = `+${(lvl*0.1).toFixed(1)}`; }
-                    else if (k === 'crit') { nextBonusVal = "+2%"; totalBonusVal = `+${lvl*2}%`; }
-                    else if (k === 'critdmg') { nextBonusVal = "+0.2x"; totalBonusVal = `+${(lvl*0.2).toFixed(1)}x`; }
-                    else if (k === 'eva') { nextBonusVal = "+1%"; totalBonusVal = `+${lvl}%`; }
+                    else if (k === 'spd') {
+                        const nextB = getUpgBonus(k, lvl + 1);
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = `+${nextB}`; totalBonusVal = `+${totalB}`;
+                    }
+                    else if (k === 'crit') {
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        const nextB = getUpgBonus(k, lvl + 1);
+                        nextBonusVal = `+${nextB}%`; totalBonusVal = `+${(totalB % 1 ? totalB.toFixed(1) : totalB)}%`;
+                    }
+                    else if (k === 'critdmg') {
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = "+0.2x"; totalBonusVal = `+${totalB.toFixed(1)}x`;
+                    }
+                    else if (k === 'eva') {
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = "+1%"; totalBonusVal = `+${totalB}%`;
+                    }
                     else if (k === 'regen') { 
                         const curHStats = getHeroStats();
-                        // Отображаем бонус как 0.15% от макс ХП
-                        nextBonusVal = `+${formatNum(curHStats.max * 0.0015)}`; 
-                        totalBonusVal = `+${formatNum(state.hero.regen)}`; 
+                        const nextVal = 0.5 + (curHStats.max * 0.004);
+                        const totalVal = state.hero.regen || 0;
+                        nextBonusVal = `+${totalVal < 10 ? nextVal.toFixed(1) : formatNum(nextVal)}`;
+                        totalBonusVal = `+${totalVal < 10 ? totalVal.toFixed(1) : formatNum(totalVal)}`;
                     }
-                    else if (k === 'goldBonus' || k === 'xpBonus') { nextBonusVal = "+10%"; totalBonusVal = `+${lvl*10}%`; }
+                    else if (k === 'goldBonus' || k === 'xpBonus') {
+                        const nextB = getUpgBonus(k, lvl + 1);
+                        const totalB = getUpgTotalBonus(k, lvl);
+                        nextBonusVal = `+${(nextB * 100).toFixed(nextB >= 0.1 ? 0 : 1)}%`;
+                        totalBonusVal = `+${Math.round(totalB * 100)}%`;
+                    }
 
                     if (bonusEl) bonusEl.innerText = nextBonusVal;
                     if (totalEl) totalEl.innerText = totalBonusVal;
 
                     if (priceEl) {
-                        if (k === 'crit' && state.hero.crit >= 80) { priceEl.innerText = "MAX"; if(bonusEl) bonusEl.innerText = ""; }
-                        else if (k === 'eva' && state.hero.eva >= 75) { priceEl.innerText = "MAX"; if(bonusEl) bonusEl.innerText = ""; }
+                        if (k === 'crit' && state.hero.crit >= 40) { priceEl.innerText = "MAX"; if(bonusEl) bonusEl.innerText = ""; }
+                        else if (k === 'eva' && state.hero.eva >= 60) { priceEl.innerText = "MAX"; if(bonusEl) bonusEl.innerText = ""; }
                         else priceEl.innerText = formatNum(state.prices[k] || 0) + " 💰";
                     }
                     if (btnEl) {
-                        if (k === 'crit' && state.hero.crit >= 80) btnEl.disabled = true;
-                        else if (k === 'eva' && state.hero.eva >= 75) btnEl.disabled = true;
+                        if (k === 'crit' && state.hero.crit >= 40) btnEl.disabled = true;
+                        else if (k === 'eva' && state.hero.eva >= 60) btnEl.disabled = true;
                         else btnEl.disabled = state.gold < (state.prices[k] || 0);
                     }
                 });
@@ -1984,6 +2434,10 @@
                     const bonus = 1 + (it.level || 0) * 0.15;
                     let mainHtml = '';
                     let secondHtml = '';
+                    
+                    const itType = ITEM_TYPES[it.typeKey] || ITEM_TYPES['ring1'];
+                    const baseKey = itType.base;
+
                     for (let [k, v] of Object.entries(it.stats)) {
                         let sign = v > 0 ? '+' : '';
                         let unit = (k === 'crit' || k === 'evasion' || k === 'goldBonus' || k === 'xpBonus') ? '%' : '';
@@ -1991,14 +2445,16 @@
                         if (k === 'goldBonus' || k === 'xpBonus') displayVal *= 100;
                         
                         const finalV = formatNum(displayVal);
-                        
-                        const isMain = ['str','agi','sta','int'].includes(k);
+                        const isMainHeroStat = ['str','agi','sta','int'].includes(k);
+                        const isBaseItemStat = (k === baseKey);
+
                         const html = `
                             <div style="display:flex; justify-content:space-between; align-items:center; margin:3px 0; font-size:11px; color:#eee;">
-                                <span style="opacity:0.8">${statIcons[k] || ''} ${isMain ? k.toUpperCase() : (STAT_NAMES_FULL[k] || k.toUpperCase())}</span>
-                                <b style="color:${isMain ? '#fff' : '#2ecc71'}">${sign}${finalV}${unit}</b>
+                                <span style="opacity:0.8">${statIcons[k] || ''} ${isMainHeroStat || isBaseItemStat ? k.toUpperCase() : (STAT_NAMES_FULL[k] || k.toUpperCase())}</span>
+                                <b style="color:${isMainHeroStat || isBaseItemStat ? '#fff' : '#2ecc71'}">${sign}${finalV}${unit}</b>
                             </div>`;
-                        if (isMain) mainHtml += html;
+                        
+                        if (isMainHeroStat || isBaseItemStat) mainHtml += html;
                         else secondHtml += html;
                     }
                     return { main: mainHtml, second: secondHtml };
@@ -2076,8 +2532,28 @@
                     const btn = document.createElement('button');
                     btn.className = 'add-btn';
                     btn.innerText = 'UNEQUIP';
-                    btn.onclick = () => { unequip(id); closeModal('item-info-modal'); };
+                    btn.onclick = () => { unequip(id); closeModal('item-info-modal'); if (isForgeMode) renderForgeInventory(); };
                     footer.appendChild(btn);
+                } else if (isForgeMode) {
+                    const btnEquip = document.createElement('button');
+                    btnEquip.className = 'add-btn';
+                    btnEquip.style.background = 'var(--upgrade)';
+                    btnEquip.innerText = 'EQUIP';
+                    btnEquip.onclick = () => { equipItem(id); closeModal('item-info-modal'); renderForgeInventory(); };
+                    footer.appendChild(btnEquip);
+
+                    const btnUse = document.createElement('button');
+                    btnUse.className = 'add-btn';
+                    btnUse.innerText = 'SELECT FOR UPGRADE';
+                    btnUse.onclick = () => { selectForgeItem(item); closeModal('item-info-modal'); };
+                    footer.appendChild(btnUse);
+
+                    const btnSell = document.createElement('button');
+                    btnSell.className = 'add-btn';
+                    btnSell.style.background = '#e74c3c';
+                    btnSell.innerText = 'SELL';
+                    btnSell.onclick = () => { sellItem(id); closeModal('item-info-modal'); renderForgeInventory(); };
+                    footer.appendChild(btnSell);
                 } else {
                     const btnEquip = document.createElement('button');
                     btnEquip.className = 'add-btn';
@@ -2114,21 +2590,10 @@
                 </div>
                 <h4 style="color:#00a8ff; margin:0; font-size:18px; text-transform:uppercase;">${jewel.name}</h4>
                 <div style="height:1px; background:linear-gradient(to right, transparent, #00a8ff, transparent); margin:10px 0; opacity:0.5;"></div>
-                <p style="font-size:11px; color:#eee; line-height:1.4;">Used to upgrade any item in your backpack by <b>+1 level</b> (up to +10).</p>
+                <p style="font-size:11px; color:#eee; line-height:1.4;">Used to upgrade any item in your backpack by <b>+1 level</b> (up to +10).<br><span style="color:#00a8ff;">→ Upgrades are done at the blacksmith in the castle.</span></p>
             `;
 
             footer.innerHTML = '';
-            const btnUse = document.createElement('button');
-            btnUse.className = 'add-btn';
-            btnUse.style.width = '100%';
-            btnUse.style.height = '35px';
-            btnUse.innerText = 'USE';
-            btnUse.onclick = () => {
-                selectedJewel = jewel;
-                closeModal('item-info-modal');
-                renderInventory(getHeroStats());
-            };
-            footer.appendChild(btnUse);
 
             openModal('item-info-modal');
         }
@@ -2137,7 +2602,7 @@
             const tt = document.getElementById('stat-tooltip');
             let content = "";
             if (stat === 'str') content = "<b>STR (Strength)</b><br>+0.5 ATK (Damage)<br>+0.05x Crit Multi (Crit)";
-            if (stat === 'agi') content = "<b>AGI (Agility)</b><br>+0.02 Speed (Atk Spd)<br>+1% Dodge (Evasion)<br>+1% Crit (Crit Chance)";
+            if (stat === 'agi') content = "<b>AGI (Agility)</b><br>+0.5 Speed (Atk Spd)<br>+0.5% Dodge (Evasion)<br>+0.25% Crit (Crit Chance)";
             if (stat === 'sta') content = "<b>STA (Stamina)</b><br>+20 Max HP (Health)<br>+0.5 Armor (Armor)<br>+0.5 Regen (Regen)";
             if (stat === 'int') content = "<b>INT (Intelligence)</b><br>+3% XP Bonus (Exp)<br>+3% Gold Bonus (Gold)";
             
@@ -2174,6 +2639,9 @@
             const renderItem = (it, isEquipped = false) => {
                 const bonus = 1 + (it.level || 0) * 0.15;
                 const rCol = RARITIES[it.rarityKey].color;
+                const baseKey = it.typeKey ? ITEM_TYPES[it.typeKey].base : null;
+                
+                let baseStatHtml = '';
                 let mainStatsHtml = '';
                 let secondStatsHtml = '';
 
@@ -2184,16 +2652,22 @@
                     if (k === 'goldBonus' || k === 'xpBonus') displayVal *= 100;
                     
                     const finalV = formatNum(displayVal);
+                    const isMainHeroStat = ['str','agi','sta','int'].includes(k);
+                    const isBaseItemStat = (k === baseKey);
                     
-                    const isMain = ['str','agi','sta','int'].includes(k);
-                    const html = `
-                        <div style="display:flex; justify-content:space-between; font-size:10px; margin:2px 0; color:#eee;">
-                            <span style="opacity:0.8">${statIcons[k] || ''} ${isMain ? k.toUpperCase() : (STAT_NAMES_SHORT[k] || k.toUpperCase())}</span>
-                            <b style="color:${isMain ? '#fff' : '#2ecc71'}">${sign}${finalV}${unit}</b>
-                        </div>`;
-                    
-                    if (isMain) mainStatsHtml += html;
-                    else secondStatsHtml += html;
+                    if (isMainHeroStat || isBaseItemStat) {
+                        mainStatsHtml += `
+                            <div style="display:flex; justify-content:space-between; font-size:10px; margin:2px 0; color:#eee;">
+                                <span style="opacity:0.8">${statIcons[k] || ''} ${k.toUpperCase()}</span>
+                                <b style="color:#fff">${sign}${finalV}${unit}</b>
+                            </div>`;
+                    } else {
+                        secondStatsHtml += `
+                            <div style="display:flex; justify-content:space-between; font-size:10px; margin:2px 0; color:#eee;">
+                                <span style="opacity:0.8">${statIcons[k] || ''} ${STAT_NAMES_SHORT[k] || k.toUpperCase()}</span>
+                                <b style="color:#2ecc71">${sign}${finalV}${unit}</b>
+                            </div>`;
+                    }
                 }
 
                 return `
@@ -2204,6 +2678,7 @@
                         <div style="width:40px; height:1px; background:${rCol}; margin:2px auto; opacity:0.3;"></div>
                     </div>
                     
+                    ${baseStatHtml}
                     ${mainStatsHtml ? `<div style="margin-bottom:6px;">${mainStatsHtml}</div>` : ''}
                     ${mainStatsHtml && secondStatsHtml ? `<div style="height:1px; background:rgba(255,255,255,0.1); margin:4px 10px;"></div>` : ''}
                     ${secondStatsHtml ? `<div style="margin-bottom:4px; opacity:0.9;">${secondStatsHtml}</div>` : ''}
@@ -2306,6 +2781,46 @@
             save();
         }
 
+        window.selectAllOfRarity = (rarity) => {
+            document.querySelectorAll('.rarity-btn[data-r]').forEach(b => b.classList.remove('selected'));
+            const btn = document.getElementById('rarity-btn-' + rarity);
+            if (btn) btn.classList.add('selected');
+            selectedForSellIds.clear();
+            state.inventory.forEach((item) => {
+                if (!item.isJewel && item.rarityKey === rarity) selectedForSellIds.add(item.id);
+            });
+            updateSellSelectedUI();
+            renderInventory(getHeroStats());
+        };
+
+        window.sellSelectedItems = () => {
+            if (selectedForSellIds.size === 0) return;
+            let totalGold = 0;
+            state.inventory = state.inventory.filter(item => {
+                if (selectedForSellIds.has(item.id)) {
+                    totalGold += item.price;
+                    return false;
+                }
+                return true;
+            });
+            state.gold += totalGold;
+            selectedForSellIds.clear();
+            document.querySelectorAll('.rarity-btn[data-r]').forEach(b => b.classList.remove('selected'));
+            SFX.coin();
+            particles.push({x: 180, y: 300, t: `+${formatNum(totalGold)}💰`, c: "#fbc531", l: 1.5, vy: -1});
+            updateSellSelectedUI();
+            hideTooltip();
+            renderInventory(getHeroStats());
+            save();
+        };
+
+        function updateSellSelectedUI() {
+            const el = document.getElementById('sell-selected-count');
+            const btn = document.getElementById('sell-selected-btn');
+            if (el) el.innerText = selectedForSellIds.size;
+            if (btn) btn.disabled = selectedForSellIds.size === 0;
+        }
+
         function save() { 
             state.lastTimestamp = Date.now();
             localStorage.setItem('hero_defender_main', JSON.stringify(state)); 
@@ -2338,12 +2853,25 @@
                 
                 // Исправление NaN золота
                 if (isNaN(state.gold)) state.gold = 0;
+                const fixZeroStats = (it) => {
+                    if (!it || !it.stats) return;
+                    for (const k of Object.keys(it.stats)) {
+                        if (it.stats[k] === 0) it.stats[k] = ['goldBonus','xpBonus'].includes(k) ? 0.01 : (['regen','attack','critdmg'].includes(k) ? 0.1 : 1);
+                    }
+                };
+                // Миграция SPD: старый формат (1-10) → новый (100-1000)
+                if (state.hero.spd != null && state.hero.spd < 100) state.hero.spd = Math.round(state.hero.spd * 100);
+                // Кап evasion 60%, crit 40%
+                if (state.hero.eva != null && state.hero.eva > 60) state.hero.eva = 60;
+                if (state.hero.crit != null && state.hero.crit > 40) state.hero.crit = 40;
                 if (!l.inventory) state.inventory = [];
                 else {
                     // Fix items in inventory with old 'ring' key and remove old 'plus' jewels
                     state.inventory = l.inventory.filter(item => !(item.isJewel && item.jewelType === 'plus'));
                     state.inventory.forEach(item => {
                         if (item.typeKey === 'ring') item.typeKey = 'ring1';
+                        if (item.stats && item.stats.attackSpeed != null && item.stats.attackSpeed < 1) item.stats.attackSpeed = Math.round(item.stats.attackSpeed * 100);
+                        fixZeroStats(item);
                     });
                 }
                 
@@ -2360,6 +2888,12 @@
                     if (state.equipped.sword === undefined) state.equipped.sword = null;
                     if (state.equipped.shield === undefined) state.equipped.shield = null;
                 }
+                Object.values(state.equipped).forEach(item => {
+                    if (item && item.stats) {
+                        if (item.stats.attackSpeed != null && item.stats.attackSpeed < 1) item.stats.attackSpeed = Math.round(item.stats.attackSpeed * 100);
+                        fixZeroStats(item);
+                    }
+                });
                 if (!l.autosell) state.autosell = JSON.parse(JSON.stringify(DEFAULT_STATE.autosell));
 
                 // Миграция камней в инвентарь
@@ -2466,7 +3000,7 @@
                     hpEl.innerText = formatNum(hStats.max);
                     document.getElementById('stat-atk').innerText = formatNum(hStats.atk);
                     document.getElementById('stat-arm').innerText = formatNum(hStats.arm);
-                    document.getElementById('stat-spd').innerText = hStats.spd.toFixed(1);
+                    document.getElementById('stat-spd').innerText = Math.round(hStats.spd);
                     document.getElementById('stat-eva').innerText = hStats.eva.toFixed(0)+'%';
                 }
 
@@ -2511,6 +3045,7 @@
                                 slot.style.borderColor = rCol;
                                 slot.style.background = rCol + "22";
                                 slot.style.boxShadow = `inset 0 0 10px ${rCol}33`;
+                                if (selectedForSellIds.has(item.id)) slot.classList.add('sell-selected');
                                 
                                 if (item.level) {
                                     const tag = document.createElement('div');
@@ -2614,6 +3149,8 @@
                     const cb = document.getElementById('sell-' + r);
                     if (cb) cb.checked = state.autosell[r];
                 }
+
+                updateSellSelectedUI();
             } catch (e) {
                 console.error("Inventory render failed", e);
             }
@@ -2646,7 +3183,8 @@
             const modal = document.getElementById(id);
             if (!modal) { console.warn("Modal not found:", id); return; }
             modal.style.display = 'flex';
-            if (id === 'inventory-modal') renderInventory(getHeroStats());
+                if (id === 'inventory-modal') renderInventory(getHeroStats());
+                if (id === 'forge-modal') renderForgeInventory();
         };
         window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; save(); };
         window.changeHeroFace = (i) => { 
@@ -2674,35 +3212,36 @@
             updateUI(); save(); 
         };
         window.buySwordUpg = (k) => { 
-            if(state.gold < state.prices[k]) return; 
-            state.gold -= state.prices[k]; 
+            const price = state.prices[k] ?? DEFAULT_STATE.prices[k] ?? 100;
+            if(state.gold < price) return; 
+            state.gold -= price; 
             SFX.upg();
             
             if (!state.upgLevels) state.upgLevels = {};
             state.upgLevels[k] = (state.upgLevels[k] || 0) + 1;
             const lvl = state.upgLevels[k];
 
-            const priceMult = ['goldBonus','xpBonus'].includes(k) ? 1.45 : 1.22; // Было 1.8 и 1.35
+            const priceMult = ['goldBonus','xpBonus'].includes(k) ? 1.38 : 1.18;
+            if (!state.prices[k]) state.prices[k] = price;
             state.prices[k] = Math.floor(state.prices[k] * priceMult); 
 
-            if(k === 'dmg') state.hero.atk += (5 + Math.floor(lvl/2)); 
-            if(k === 'spd') state.hero.spd += 0.1; 
-            if(k === 'crit') state.hero.crit = Math.min(80, state.hero.crit + 2); 
-            if(k === 'critdmg') state.hero.mult += 0.2; 
+            const bonus = getUpgBonus(k, lvl);
+            if(k === 'dmg') state.hero.atk += bonus; 
+            if(k === 'spd') state.hero.spd += bonus; 
+            if(k === 'crit') state.hero.crit = Math.min(40, state.hero.crit + bonus); 
+            if(k === 'critdmg') state.hero.mult += bonus; 
             if(k === 'hp') { 
-                const hpAdd = 100 + (Math.floor(lvl/2) * 20);
-                state.hero.max += hpAdd; 
+                state.hero.max += bonus; 
                 state.hero.hp = state.hero.max; 
             }
-            if(k === 'arm') state.hero.arm += (2 + Math.floor(lvl/5));
-            if(k === 'eva') state.hero.eva = Math.min(75, state.hero.eva + 1);
+            if(k === 'arm') state.hero.arm += bonus;
+            if(k === 'eva') state.hero.eva = Math.min(60, state.hero.eva + bonus);
             if(k === 'regen') {
-                // Масштабируем реген от максимального ХП героя (0.15% от макс ХП за каждый уровень улучшения)
                 const hStats = getHeroStats();
-                state.hero.regen += (hStats.max * 0.0015); // Увеличено в 1.5 раза: было 0.001
+                state.hero.regen += 0.5 + (hStats.max * 0.004); // Базовый +0.5 и 0.4% от макс ХП за уровень
             }
-            if(k === 'goldBonus') state.hero.goldBonus = (state.hero.goldBonus || 1) + 0.1;
-            if(k === 'xpBonus') state.hero.xpBonus = (state.hero.xpBonus || 1) + 0.1;
+            if(k === 'goldBonus') state.hero.goldBonus = (state.hero.goldBonus || 1) + bonus;
+            if(k === 'xpBonus') state.hero.xpBonus = (state.hero.xpBonus || 1) + bonus;
 
             updateUI(); save(); 
         };
