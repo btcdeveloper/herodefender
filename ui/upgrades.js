@@ -93,6 +93,32 @@
     if (uiGold) uiGold.textContent = value;
   }
 
+  function isUpgradesOpen() {
+    const screen = document.getElementById("upgrades-screen");
+    return !!screen && screen.style.display !== "none";
+  }
+
+  function refreshAffordability() {
+    const gs = getState();
+    const upgrades = gs.upgrades || {};
+    const gold = Number(gs.gold || 0);
+    const buttons = document.querySelectorAll("#upgrades-screen [data-upg-id]");
+    buttons.forEach((btn) => {
+      const id = btn.getAttribute("data-upg-id");
+      if (!id) return;
+      const upg = upgrades[id] || { value: 0, cost: 0 };
+      const capInfo = getCapInfo(id, upg.value);
+      btn.disabled = capInfo.reached || gold < Number(upg.cost || 0);
+      btn.textContent = capInfo.reached ? "CAPPED" : "UPGRADE";
+    });
+  }
+
+  window.refreshUpgradesLive = function refreshUpgradesLive() {
+    if (!isUpgradesOpen()) return;
+    renderGold();
+    refreshAffordability();
+  };
+
   window.renderUpgrades = function renderUpgrades() {
     renderGold();
     renderCards("combat");

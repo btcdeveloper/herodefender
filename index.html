@@ -960,7 +960,7 @@
                     return;
                 }
             } catch(e) {}
-            openNativeDialog({ title: 'CONFIRM', message: msg, isConfirm: true, okText: 'BUY', callback });
+            openNativeDialog({ title: 'CONFIRM', message: msg, isConfirm: true, okText: 'OK', callback });
         }
 
         const canvas = document.getElementById('gameCanvas');
@@ -2849,6 +2849,7 @@
                 document.getElementById('ui-gold').innerText = goldStr;
                 document.getElementById('ui-gold-archer').innerText = goldStr;
                 document.getElementById('ui-gold-val').innerText = goldStr;
+                if (typeof window.refreshUpgradesLive === 'function') window.refreshUpgradesLive();
                 document.getElementById('ui-wave').innerText = formatNum(state.wave);
                 document.getElementById('ui-mobs-label').innerText = state.endless ? "∞ ENDLESS" : `${formatNum(Math.max(0, 100-state.spawned))} TO SPAWN`;
                 document.getElementById('hero-lvl').innerText = formatNum(state.hero.level);
