@@ -1743,6 +1743,74 @@
             return Math.max(1, Math.floor(base * mult));
         }
 
+        function getMonsterHpForWave(wave) {
+            const w = Math.max(1, Math.floor(Number(wave) || 1));
+            return Math.max(1, Math.floor(Math.pow(1.2, w - 1)));
+        }
+
+        function getMonsterDmgForWave(wave) {
+            const w = Math.max(1, Math.floor(Number(wave) || 1));
+            return (w === 1) ? 1 : Math.max(1, Math.floor(3 * Math.pow(1.08, w - 1)));
+        }
+
+        function buildOfflineCombatProfile(hStats) {
+            const effSpd = Math.max(1, Math.min(Number(hStats.spd) || 0, 1000));
+            const heroAps = effSpd / 100; // Online formula: 100000 / spd ms per swing
+            const heroCritChance = Math.max(0, Math.min(1, (Number(hStats.crit) || 0) / 100));
+            const heroCritMult = Math.max(1, Number(hStats.mult) || 1);
+            const heroAvgHit = Math.max(1, (Number(hStats.atk) || 1) * (1 + heroCritChance * (heroCritMult - 1)));
+            const heroDps = heroAvgHit * heroAps * 1.35; // conservative AoE factor
+
+            let towerDps = 0;
+            ['left', 'right', 'midLeft', 'midRight'].forEach(side => {
+                const tw = state.towers?.[side];
+                if (!tw || !tw.active) return;
+                if ((side === 'midLeft' || side === 'midRight') && (state.palaceLevel || 1) < 2) return;
+
+                const twSpd = Math.max(0.1, Number(tw.spd) || 1);
+                const twMulti = Math.max(1, Number(tw.multi) || 1);
+                const twDouble = Math.max(0, Number(tw.double) || 0);
+                const twCrit = Math.max(0, Math.min(1, (Number(tw.crit) || 0) / 100));
+                const twCritMult = Math.max(1, Number(tw.critmult) || 1.5);
+                const twAtk = Math.max(1, Number(tw.atk) || 1);
+                const twPen = Math.max(0, Number(tw.pen) || 0);
+
+                const arrowsPerSec = twSpd * twMulti * (1 + twDouble / 100);
+                const avgArrowDmg = twAtk * (1 + twCrit * (twCritMult - 1));
+                const penFactor = 1 + Math.min(0.5, twPen * 0.08);
+                towerDps += arrowsPerSec * avgArrowDmg * penFactor * 0.7; // travel/retarget loss
+            });
+
+            return {
+                dps: Math.max(1, heroDps + towerDps),
+                maxHp: Math.max(1, Number(hStats.max) || 1),
+                armor: Math.max(0, Number(hStats.arm) || 0),
+                evasion: Math.max(0, Math.min(90, Number(hStats.eva) || 0)),
+                regen: Math.max(0, Number(hStats.regen) || 0)
+            };
+        }
+
+        function getOfflineKillRateForWave(wave, profile) {
+            const mobHp = getMonsterHpForWave(wave);
+            const mobDmg = getMonsterDmgForWave(wave);
+            const potentialKillsPerSec = profile.dps / Math.max(1, mobHp);
+            if (potentialKillsPerSec < 0.08) return 0;
+
+            const hitChance = 1 - (profile.evasion / 100);
+            const dmgAfterArmor = Math.max(1, Math.floor(mobDmg * 100 / (100 + profile.armor)));
+            const perMobDps = dmgAfterArmor * hitChance;
+            const expectedAttackers = Math.max(6, Math.min(24, Math.ceil(4 / Math.max(0.1, potentialKillsPerSec))));
+            const incomingDps = perMobDps * expectedAttackers;
+            const netDps = incomingDps - profile.regen;
+
+            if (netDps > 0) {
+                const timeToDie = profile.maxHp / netDps;
+                if (timeToDie < 22) return 0;
+            }
+
+            return Math.max(0, Math.min(0.5, potentialKillsPerSec));
+        }
+
         function getHeroStats() {
             let s = JSON.parse(JSON.stringify(state.hero));
             
@@ -3823,36 +3891,65 @@
                     if (diffSeconds > 10) { // Если отсутствовал больше 10 сек
                         const cappedSeconds = Math.min(diffSeconds, 86400); // Макс 24 часа
                         const offlineStats = getHeroStats();
-                        const goldPerSec = (5 + state.wave * 2) * 0.2 * (offlineStats.goldBonus || 1);
-                        const monstersKilledOffline = cappedSeconds * 0.5; // Примерно 1 монстр в 2 сек
-                        const xpPerKill = getXpRewardForKill(state.wave, offlineStats.xpBonus || 1);
-                        
-                        const offlineGold = Math.floor(cappedSeconds * goldPerSec);
-                        const offlineXP = Math.floor(monstersKilledOffline * xpPerKill);
-                        
-                        state.gold += offlineGold;
-                        state.hero.xp += offlineXP;
+                        const combatProfile = buildOfflineCombatProfile(offlineStats);
+                        const goldBonusMult = offlineStats.goldBonus || 1;
+                        const xpBonusMult = offlineStats.xpBonus || 1;
 
-                        // Оффлайн расчет предметов и камней
+                        let simulatedWave = Math.max(1, Number(state.wave) || 1);
+                        let simulatedWaveKills = 0;
+                        let offlineGold = 0;
+                        let offlineXP = 0;
                         let itemsFound = 0;
-                        for (let i = 0; i < monstersKilledOffline; i++) {
-                            // Камни (Шанс 0.2%)
-                            if (Math.random() * 100 < 0.2) addJewelToInventory('power');
 
-                            // Шмот
-                            if (Math.random() * 100 < 5) { 
-                                const item = generateItem(state.wave);
-                                if (state.autosell[item.rarityKey]) {
-                                    if ((state.autosellMode || 'sell') === 'dismantle') {
-                                        addResourceToInventory('dust', getDismantleDust(item));
-                                    } else {
-                                        state.gold += item.price;
+                        let killCarry = 0;
+                        // Оффлайн-симуляция: учитываем, способен ли герой реально драться на текущей волне
+                        for (let sec = 0; sec < cappedSeconds; sec++) {
+                            const rate = getOfflineKillRateForWave(simulatedWave, combatProfile);
+                            if (rate <= 0) break;
+                            killCarry += rate;
+                            const killsThisSecond = Math.floor(killCarry);
+                            if (killsThisSecond <= 0) continue;
+                            killCarry -= killsThisSecond;
+
+                            for (let k = 0; k < killsThisSecond; k++) {
+                                const killWave = simulatedWave;
+                                offlineGold += (5 + killWave * 2) * 0.4 * goldBonusMult; // базовая оффлайн-экономика за килл
+                                offlineXP += getXpRewardForKill(killWave, xpBonusMult);
+
+                                // Камни (Шанс 0.2%)
+                                if (Math.random() * 100 < 0.2) addJewelToInventory('power');
+
+                                // Шмот
+                                if (Math.random() * 100 < 5) {
+                                    const item = generateItem(killWave);
+                                    if (state.autosell[item.rarityKey]) {
+                                        if ((state.autosellMode || 'sell') === 'dismantle') {
+                                            addResourceToInventory('dust', getDismantleDust(item));
+                                        } else {
+                                            state.gold += item.price;
+                                        }
+                                    } else if (state.inventory.length < getInventoryCapacity()) {
+                                        state.inventory.push(item);
+                                        itemsFound++;
                                     }
-                                } else if (state.inventory.length < getInventoryCapacity()) {
-                                    state.inventory.push(item);
-                                    itemsFound++;
+                                }
+
+                                if (!state.endless) {
+                                    simulatedWaveKills++;
+                                    if (simulatedWaveKills >= 100) {
+                                        simulatedWaveKills = 0;
+                                        simulatedWave++;
+                                    }
                                 }
                             }
+                        }
+
+                        offlineGold = Math.floor(offlineGold);
+                        offlineXP = Math.floor(offlineXP);
+                        state.gold += offlineGold;
+                        state.hero.xp += offlineXP;
+                        if (!state.endless) {
+                            state.wave = simulatedWave;
                         }
                         
                         // Проверка на левел-апы
